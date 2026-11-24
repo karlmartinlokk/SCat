@@ -1,19 +1,18 @@
-const toMood = (event: string, _content: unknown) => {
-    if (event === 'push') {
-        return
+import { EmitterWebhookEvent } from '@octokit/webhooks'
+import { type gitEvent, userReviewRequested } from './events.js'
+
+const toMood = (event: EmitterWebhookEvent<gitEvent>) => {
+    const { name, payload } = event
+
+    if (name === 'push') return 'watch'
+
+    if (name === 'pull_request') {
+        if (payload.action === 'opened') return 'curious_generic'
+        if (payload.action === 'review_requested') return userReviewRequested(payload) ? 'curious_request' : 'curious_generic'
+        if (payload.action === 'closed') return 'celebrate'
     }
-    if (event === 'pull_request.opened') {
-        return
-    }
-    if (event === 'pull_request.review_requested') {
-        return
-    }
-    if (event === 'pull_request.closed') {
-        return
-    }
-    if (event === 'workflow_run.completed') {
-        return
-    }
+    
+    if (name === 'workflow_run' && payload.action === 'completed') return 'sick' // success is omitted, so this event is always CI fail
 }
 
 export default toMood

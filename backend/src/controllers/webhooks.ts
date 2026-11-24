@@ -1,28 +1,38 @@
 import { Webhooks, createNodeMiddleware } from '@octokit/webhooks'
 import { WEBHOOK_SECRET } from '../utils/config.js'
+import toMood from '../mood/mood.js'
+import toLabel from '../mood/label.js'
 
 const webhooks = new Webhooks({ secret: WEBHOOK_SECRET })
 
-webhooks.on('push', ({ payload }) => {
-    console.log(`push to ${payload.ref}, ${payload.commits.length} commit(s)`)
+webhooks.on('push', (event) => {
+    if (!event.payload.ref.startsWith('refs/heads/')) return // push event also triggers when pushing a tag; we only want branches
+    if (event.payload.commits.length === 0 || event.payload.deleted) return // we dont want to notify for branch deletions or empty branch creations
+
+    console.log(toMood(event))
+    console.log(toLabel(event)) 
 })
 
-webhooks.on('pull_request.opened', ({ payload }) => {
-    console.log(`new PR #${payload.pull_request.number}: ${payload.pull_request.title}`)
+webhooks.on('pull_request.opened', (event) => {
+    console.log(toLabel(event))
+    console.log(toMood(event))
 })
 
-webhooks.on('pull_request.review_requested', ({ payload }) => {
-    console.log(`review requested on PR #${payload.pull_request.number} by ${payload.sender.login}`)
+webhooks.on('pull_request.review_requested', (event) => {
+    console.log(toLabel(event))
+    console.log(toMood(event))
 })
 
-webhooks.on('pull_request.closed', ({ payload }) => {
-    if (!payload.pull_request.merged) return   // PR closed without merging
-    console.log(`PR #${payload.pull_request.number} merged`)
+webhooks.on('pull_request.closed', (event) => {
+    if (!event.payload.pull_request.merged) return   // PR closed without merging
+    console.log(toLabel(event))
+    console.log(toMood(event))
 })
 
-webhooks.on('workflow_run.completed', ({ payload }) => {
-    if (payload.workflow_run.conclusion !== 'failure') return
-    console.log(`CI failed: ${payload.workflow_run.name}`)
+webhooks.on('workflow_run.completed', (event) => {
+    if (event.payload.workflow_run.conclusion !== 'failure') return
+    console.log(toLabel(event))
+    console.log(toMood(event))
 })
 
 webhooks.onError((error) => {
