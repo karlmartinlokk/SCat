@@ -18,6 +18,7 @@
     "dev": "tsx watch src/index.ts",
     "typecheck": "tsc",
     "smee": "node smee.mjs",
+    "migrate": "node-pg-migrate",
     "build": "tsc -p tsconfig.build.json",
     "start": "node dist/index.js",
     "test": "vitest",
@@ -26,14 +27,17 @@
   "dependencies": {
     "@octokit/webhooks": "^14.2.0",
     "dotenv": "^18.0.10",
-    "express": "^5.3.0"
+    "express": "^5.3.0",
+    "pg": "^8.23.1"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@types/express": "^5.0.6",
     "@types/node": "^24.19.2",
+    "@types/pg": "^8.23.1",
     "eslint": "^10.15.0",
     "eslint-config-prettier": "^10.1.8",
+    "node-pg-migrate": "^9.0.0",
     "prettier": "^3.10.1",
     "smee-client": "^5.0.0",
     "tsx": "^4.23.15",
