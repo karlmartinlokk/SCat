@@ -1,0 +1,80 @@
+Table users {
+  github_id bigint [pk]
+  username text [not null]
+  avatar_url text [not null]
+}
+
+Table sessions { //connect-pg-simple sessions table format
+  sid varchar [pk]
+  sess json [not null, note: 'contains userId → users.github_id (not enforced by db)']
+  expire timestamp(6) [not null]
+}
+
+Table installations {
+  github_id bigint [pk]
+  account_name text [not null]
+  account_type account_types [not null]
+}
+
+Enum account_types {
+  User
+  Organization
+}
+
+Table repos {
+  github_id bigint [pk]
+  full_name text [not null]
+  installation_github_id bigint [not null]
+}
+
+Table follows {
+  user_github_id bigint
+  repo_github_id bigint
+
+  indexes {
+    (user_github_id, repo_github_id) [pk]
+  }
+}
+
+Table events {
+  id bigint [pk, increment]
+  delivery_id text [unique, not null]
+  repo_github_id bigint [not null]
+  
+  type text [not null]
+  action text
+  received_at timestamptz [not null, default: `now()`]
+  actor_github_id bigint [not null]
+  actor_username text [not null]
+  payload jsonb [not null]
+
+  indexes {
+    (repo_github_id, received_at)
+  }
+}
+
+Table cats {
+  repo_github_id bigint [pk]
+  name text
+  mood moods [not null, default: moods.neutral]
+  skin skins [not null, default: skins.default_skin]
+}
+
+Enum moods {
+  neutral
+  watch
+  curious_generic
+  curious_request
+  celebrate
+  sick
+}
+
+Enum skins {
+  default_skin
+}
+
+Ref: repos.installation_github_id > installations.github_id [delete: cascade]
+Ref: follows.user_github_id > users.github_id [delete: cascade]
+Ref: follows.repo_github_id > repos.github_id [delete: cascade]
+Ref: events.repo_github_id > repos.github_id [delete: cascade]
+Ref: cats.repo_github_id - repos.github_id [delete: cascade]
