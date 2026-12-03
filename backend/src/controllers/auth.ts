@@ -1,6 +1,7 @@
 import { Router } from "express";
 import crypto from 'node:crypto'
-import { GITHUB_CALLBACK_URL, GITHUB_CLIENT_ID } from "../utils/config.js";
+import { GITHUB_CALLBACK_URL, GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET } from "../utils/config.js";
+import { exchangeCode, getUser } from "../services/github.js";
 
 const authRouter = Router()
 
@@ -19,19 +20,32 @@ authRouter.get('/github', (request, response) => {
     response.redirect(`https://github.com/login/oauth/authorize?${params}`)
 })
 
-authRouter.get('/github/callback', (_request, response) => {
-    response.redirect('/auth/session')
+authRouter.get('/github/callback', async (request, response) => {
+    const { code, state } = request.query
+
+    if (!code || typeof code !== 'string' || !state || state !== request.session.state) return response.sendStatus(403)
+    // TODO: redirect to login screen with error
+
+    delete request.session.state //state is single-use
+    const { access_token } = await exchangeCode(
+        GITHUB_CLIENT_ID,
+        GITHUB_CLIENT_SECRET,
+        code,
+    )
+    const res = await getUser(access_token)
+    console.log(res)
+    response.redirect('http://localhost:5173/')
 })
 
 authRouter.post('/logout', (request, response) => {
     request.session.destroy(() => {
         response.clearCookie('connect.sid')
-        return response.sendStatus(200)
+        return response.sendStatus(204)
     })
 })
 
 authRouter.get('/session', (request, response) => {
-    return response.send('ok')
+    return response.send('some token')
 })
 
 
