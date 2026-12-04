@@ -1,3 +1,8 @@
-type User = { githubId: number; login: string; avatarUrl: string }
+interface User {
+    githubId: number
+    login: string
+    avatarUrl: string
+    htmlUrl: string
+}
 
 export { type User }

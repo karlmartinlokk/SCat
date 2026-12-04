@@ -11,4 +11,10 @@ interface GitHubUser {
     html_url: string,
 }
 
-export { GitHubTokens, GitHubUser }
+interface User {
+    githubId: number
+    login: string
+    avatarUrl: string
+    htmlUrl: string
+}
+export { GitHubTokens, GitHubUser, User }

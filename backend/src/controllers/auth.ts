@@ -1,15 +1,15 @@
 import { Router } from "express";
 import crypto from 'node:crypto'
-import { GITHUB_CALLBACK_URL, GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET } from "../utils/config.js";
+import { GITHUB_CALLBACK_URL, GITHUB_CLIENT_ID } from "../utils/config.js";
 import { exchangeCode, getUser } from "../services/github.js";
 
 const authRouter = Router()
 
 //TODO: auth endpoint for install
 
-authRouter.get('/github', (request, response) => {
+authRouter.get('/github', (req, res) => {
     const state = crypto.randomBytes(32).toString('hex')
-    request.session.state = state
+    req.session.state = state
 
     const params = new URLSearchParams({
         client_id: GITHUB_CLIENT_ID,
@@ -17,35 +17,54 @@ authRouter.get('/github', (request, response) => {
         state,
     })
 
-    response.redirect(`https://github.com/login/oauth/authorize?${params}`)
+    res.redirect(`https://github.com/login/oauth/authorize?${params}`)
 })
 
-authRouter.get('/github/callback', async (request, response) => {
-    const { code, state } = request.query
+authRouter.get('/github/callback', async (req, res, next) => {
+    const { code, state } = req.query
 
-    if (!code || typeof code !== 'string' || !state || state !== request.session.state) return response.sendStatus(403)
+    if (!code || typeof code !== 'string' || !state || state !== req.session.state) return res.sendStatus(403)
     // TODO: redirect to login screen with error
 
-    delete request.session.state //state is single-use
-    const { access_token } = await exchangeCode(
-        GITHUB_CLIENT_ID,
-        GITHUB_CLIENT_SECRET,
-        code,
-    )
-    const res = await getUser(access_token)
-    console.log(res)
-    response.redirect('http://localhost:5173/')
-})
+    delete req.session.state //state is single-use
 
-authRouter.post('/logout', (request, response) => {
-    request.session.destroy(() => {
-        response.clearCookie('connect.sid')
-        return response.sendStatus(204)
+    const { accessToken, expiresIn, refreshToken } = await exchangeCode(code)
+    const { githubId, login, avatarUrl, htmlUrl } = await getUser(accessToken)
+
+    req.session.regenerate((err) => {
+        if (err) return next(err)
+
+        req.session.tokens = {
+            accessToken,
+            expiresAt: Date.now() + expiresIn*1000, //absolute timestamp (ms), expiresIn is just a time period (s)
+            refreshToken
+        }
+        req.session.user = {
+            githubId,
+            login,
+            avatarUrl,
+            htmlUrl
+        }
+        
+        //regenerate is async so we wait for completion before redirecting, hence why its inside the callback
+        res.redirect('/')
     })
 })
 
-authRouter.get('/session', (request, response) => {
-    return response.send('some token')
+authRouter.post('/logout', (req, res, next) => {
+    req.session.destroy((err) => {
+        if (err) return next(err)
+
+        res.clearCookie('connect.sid')
+
+        return res.sendStatus(204)
+    })
+})
+
+authRouter.get('/user', (req, res) => {
+    if (!req.session.user) return res.sendStatus(401)
+        
+    return res.json(req.session.user)
 })
 
 

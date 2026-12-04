@@ -1,25 +1,28 @@
-import { GitHubUser, type GitHubTokens } from "../types/types.js"
+import { GitHubUser, User, type GitHubTokens } from "../types/types.js"
+import { GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET } from "../utils/config.js"
 
-const exchangeCode = async (client_id: string, client_secret: string, code: string ) => {
-    const response = await fetch('https://github.com/login/oauth/access_token', {
+const exchangeCode = async ( code: string ) => {
+    const res = await fetch('https://github.com/login/oauth/access_token', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify({ client_id, client_secret, code })
+        body: JSON.stringify({ client_id: GITHUB_CLIENT_ID, client_secret: GITHUB_CLIENT_SECRET, code })
     })
-    // if error in response.json()
-    const data = (await response.json()) as GitHubTokens
+    //TODO if error in res.json()
+    const data = (await res.json()) as GitHubTokens
     const { access_token, expires_in, refresh_token } = data
-    return { access_token, expires_in, refresh_token }
+    return { accessToken: access_token, expiresIn: expires_in, refreshToken: refresh_token }
 }
 
-const getUser = async (access_token: string) => {
-    const response = await fetch('https://api.github.com/user', {
+const getUser = async (accessToken: string): Promise<User> => {
+    const res = await fetch('https://api.github.com/user', {
         method: 'GET',
-        headers: { 'Authorization': `Bearer ${access_token}`, 'Content-Type': 'application/json', Accept: 'application/json' },
+        headers: { 'Authorization': `Bearer ${accessToken}`, 'Content-Type': 'application/json', Accept: 'application/json' },
     })
-    const data = (await response.json()) as GitHubUser
+    const data = (await res.json()) as GitHubUser
     const { login, id, avatar_url, html_url } = data
-    return { login, id, avatar_url, html_url }
+    return { githubId: id, login, avatarUrl: avatar_url, htmlUrl: html_url }
 }
+
+//TODO refresh token api endpoint
 
 export { exchangeCode, getUser }
