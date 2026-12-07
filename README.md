@@ -99,7 +99,7 @@ This regenerates `cat_sheet.png`, `overlays_sheet.png` and `atlas.json`. Open `p
 - [x] TypeScript backend with health check
 - [x] Webhook endpoint with signature verification
 - [x] Sprite set and export pipeline
-- [ ] Mood rules (event → cat state) with tests on real saved payloads
+- [x] Mood rules (event → cat state) with tests on real saved payloads
 - [ ] PostgreSQL storage for followed repos and events
 - [ ] Live updates to the frontend over SSE
 - [ ] React dashboard and floating mini-mode cat (MVP target, January 2027)
