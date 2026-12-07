@@ -5,7 +5,7 @@ declare module 'express-session' {
   interface SessionData {
     state?: string
     user?: User
-    tokens: {
+    tokens?: {
       accessToken: string
       expiresAt: number
       refreshToken: string

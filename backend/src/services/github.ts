@@ -7,8 +7,9 @@ const exchangeCode = async ( code: string ) => {
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
         body: JSON.stringify({ client_id: GITHUB_CLIENT_ID, client_secret: GITHUB_CLIENT_SECRET, code })
     })
-    //TODO if error in res.json()
     const data = (await res.json()) as GitHubTokens
+    if (data.error) throw new Error(data.error_description ?? data.error)
+
     const { access_token, expires_in, refresh_token } = data
     return { accessToken: access_token, expiresIn: expires_in, refreshToken: refresh_token }
 }
@@ -16,8 +17,10 @@ const exchangeCode = async ( code: string ) => {
 const getUser = async (accessToken: string): Promise<User> => {
     const res = await fetch('https://api.github.com/user', {
         method: 'GET',
-        headers: { 'Authorization': `Bearer ${accessToken}`, 'Content-Type': 'application/json', Accept: 'application/json' },
+        headers: { 'Authorization': `Bearer ${accessToken}`, Accept: 'application/json' },
     })
+    if (!res.ok) throw new Error("Error fetching user from GitHub")
+
     const data = (await res.json()) as GitHubUser
     const { login, id, avatar_url, html_url } = data
     return { githubId: id, login, avatarUrl: avatar_url, htmlUrl: html_url }

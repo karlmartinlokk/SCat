@@ -4,7 +4,7 @@ import Dashboard from './pages/Dashboard'
 import { getUser } from './services/auth'
 
 const App = () => {
-  const [user, setUser] = useState<User | null>(null)
+  const [user, setUser] = useState<User | null | undefined>(undefined)
 
   useEffect(() => {
     const wrapper = async () => setUser(await getUser())
@@ -13,10 +13,10 @@ const App = () => {
 
   return(
     <>
-      { user
-        ? <Dashboard user={user} onLogout={() => setUser(null)}/>
-        : <a href="/auth/github">Login with GitHub</a>
-      }
+      { user === undefined && null } {/* TODO: add loading animation */}
+      { user === null && <a href="/auth/github">Login with GitHub</a> }
+
+      { user && <Dashboard user={user} onLogout={() => setUser(null)}/> }
     </>
   )
 }
