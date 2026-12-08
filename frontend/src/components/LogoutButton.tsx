@@ -1,11 +1,16 @@
 import { logout } from "../services/auth"
 
-type LogoutButtonProps = { onLogout: () => void }
+type LogoutButtonProps = { onLogout: () => void, onError: (message: string) => void }
 
-const LogoutButton = ({ onLogout }: LogoutButtonProps) => {
+const LogoutButton = ({ onLogout, onError }: LogoutButtonProps) => {
     const handleLogout = async () => {
-        await logout()
-        onLogout()
+        try {
+            await logout()
+            onLogout()            
+        } catch (err) {
+            console.error(err)
+            onError('Logout failed, please try again.')
+        }
     }
 
     return <button onClick={handleLogout}>logout</button>
