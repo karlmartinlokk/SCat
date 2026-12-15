@@ -12,7 +12,7 @@ A pixel-art cat that keeps an eye on your team's repos, so you don't have to.
 
 ## The idea
 
-Most GitHub notifications end up in an inbox nobody reads. SCat puts them on a small cat that sits in the corner of your screen:
+Most GitHub notifications end up in an inbox nobody reads. SCat puts them on a small cat that sits in the corner of your screen and notifies you immediately:
 
 | What happens on GitHub | What the cat does |
 |---|---|
@@ -25,11 +25,6 @@ Most GitHub notifications end up in an inbox nobody reads. SCat puts them on a s
 The desktop version will also react to your own local work. Commits you haven't pushed yet pile up as a stack of papers next to the cat, and when you push, the cat sends them off.
 
 ## Under the fur...
-
-```
-GitHub ──webhook──► Express backend ──► mood rules ──SSE──► cat (browser / desktop)
-                    (verifies HMAC)     (event → state)
-```
 
 1. GitHub sends a webhook to the backend for every event in a watched repo.
 2. The backend checks the request's HMAC-SHA256 signature, so it only trusts events that really came from GitHub ([details](backend/docs/webhooks.md)).
@@ -46,7 +41,7 @@ The cat first runs in a floating browser window (Document Picture-in-Picture, Ch
 - **Desktop (planned for v2):** Tauri
 - **Sprites:** a dependency-free Python script. Each frame is a grid of palette characters that gets exported to sprite sheets and a JSON atlas.
 
-## Repository layout
+## Repo layout
 
 ```
 backend/                 Express API (TypeScript)
@@ -83,16 +78,6 @@ npm run smee    # forwards GitHub webhooks to localhost
 ```
 
 Setting up the webhook on GitHub, and what each response code means, are covered in [backend/docs/webhooks.md](backend/docs/webhooks.md).
-
-Other scripts: `npm test`, `npm run lint`, `npm run typecheck`, `npm run build`, `npm start`.
-
-### Sprites
-
-```bash
-python3 sprite-tools/scat_sprites.py frontend/public/sprites
-```
-
-This regenerates `cat_sheet.png`, `overlays_sheet.png` and `atlas.json`. Open `preview.html` in that folder to see every animation.
 
 ## Roadmap
 
