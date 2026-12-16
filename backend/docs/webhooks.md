@@ -12,9 +12,9 @@ In the beginning I wrote the webhook plumbing myself: an Express route that read
 
 It worked, but every new event the cat should react to would have needed its own payload validation (for example a zod schema), plus another section in a growing `switch` over event names and actions. So I switched to `@octokit/webhooks` for its simplicity, ease of use, and functionality:
 - Signature verification is built in and works the same way as my original implementation (raw body, HMAC-SHA256, length check + `timingSafeEqual()`).
-- Handlers are registered per event and action, for example `pull_request.closed`, so no hand-written dispatching is needed.
+- Handlers subscribe to specific events and actions, for example `pull_request.closed`, so no hand-written dispatching is needed.
 - Every payload is fully typed from GitHub's official OpenAPI spec, so fields autocomplete and mistakes are caught at compile time instead of at runtime.
-- Adding a new reaction is a single `webhooks.on(...)` call.
+- Adding a new event needs no extra parsing or validation code (see [Adding a new event](#adding-a-new-event)).
 
 Writing it from scratch first was still worthwhile, since it's the reason the [Signature verification](#signature-verification) section below can explain what the library does under the hood.
 
@@ -22,7 +22,7 @@ Writing it from scratch first was still worthwhile, since it's the reason the [S
 
 For development purposes SCat uses the smee.io client as a relay, which gives a public URL to your device (in production the backend would be deployed with a public HTTPS URL, no relay needed). Running the server and client on your device with `npm run dev` and `npm run smee` opens a connection which GitHub can reach. When an event arrives, smee takes that event and sends it as a normal POST to `/webhooks` on your local server.
 
-The following variables are needed in `backend/.env`. The server refuses to start if any of them is missing:
+Webhooks need the following variables in `backend/.env`. The server refuses to start if any variable listed in `backend/.env.example` is missing:
 - `PORT`: the port the server listens on
 - `SMEE_URL`: your smee.io channel URL, used by the smee client
 - `WEBHOOK_SECRET`: the same secret that is entered in GitHub's webhook settings
@@ -33,7 +33,7 @@ In the repository, go to **Settings → Webhooks → Add webhook** and fill in:
 - **Payload URL:** the smee channel URL, same string as `SMEE_URL` in `.env`. In production, this is the deployed backend's public URL followed by `/webhooks`.
 - **Content type:** `application/json`. The default is `application/x-www-form-urlencoded`, which the middleware rejects, so every delivery would get a `415 Unsupported Media Type`.
 - **Secret:** same string as `WEBHOOK_SECRET` in `.env`. Required: the middleware rejects any delivery without a signature.
-- **Events:** "Let me select individual events", and tick the ones in [Handled events](#handled-events).
+- **Events:** "Let me select individual events", and tick the ones in [Handling events](#handling-events).
 - **Active:** checked.
 
 Once the webhook is saved, GitHub sends a `ping` event, which we can conveniently use to check that everything is connected.
@@ -42,15 +42,31 @@ Once the webhook is saved, GitHub sends a `ping` event, which we can convenientl
 
 GitHub groups activity into events (sent in the `X-GitHub-Event` header), and most events have an `action` field in the body. Octokit lets handlers subscribe to either `event` or `event.action`.
 
-| Reaction | Handler | Extra condition |
+All handled events share one `webhooks.on([...])` handler in `src/controllers/webhooks.ts`, which passes each event through three pure functions from `src/mood/`:
+1. **`webhookFilter`** decides whether the event matters. If it returns `false`, the handler stops there.
+2. **`toMood`** turns the event into a cat mood, for example `celebrate`.
+3. **`toLabel`** turns the event into the text shown to the user.
+
+`toMood` relies on the filter having run first. For example, it returns `celebrate` for any closed PR, because unmerged ones never reach it.
+
+The mood and label are currently only logged to the console.
+
+| Reaction | Event | Condition in `webhookFilter` |
 |---|---|---|
-| Push | `push` | — |
+| Push | `push` | The push is to a branch (not a tag), has at least one commit, and isn't a branch deletion |
 | New PR | `pull_request.opened` | — |
 | Review requested | `pull_request.review_requested` | — |
 | PR merged | `pull_request.closed` | `pull_request.merged` is `true` (otherwise the PR was closed without merging) |
 | CI failed | `workflow_run.completed` | `workflow_run.conclusion` is `"failure"` |
 
-There is no separate "merge" event in GitHub. A merge is a pull request being closed with `merged: true`. Events without a registered handler (such as `ping`) are still verified and answered with `200`.
+There is no separate "merge" event in GitHub. A merge is a pull request being closed with `merged: true`. Events without a registered handler (such as `ping`) and events blocked by the filter are still verified and answered with `200`.
+
+### Adding a new event
+
+1. Add the event name to the `gitEvent` type in `src/mood/events.ts` and to the array in `webhooks.on([...])`.
+2. If only some of those events matter, add the condition to `webhookFilter`.
+3. Add its mood to `toMood` and its text to `toLabel`.
+4. Tick the event in GitHub's webhook settings.
 
 ## Middleware mounting
 
@@ -84,7 +100,7 @@ GitHub expects a `2xx` response within 10 seconds, otherwise the delivery is mar
 | `400` | Required header missing, or signature doesn't match | No secret is set in GitHub's webhook settings (GitHub only sends the signature header when one is set), or `WEBHOOK_SECRET` in `.env` differs from the secret in GitHub (watch for stray quotes or spaces) |
 | `404` | Request to `/webhooks` wasn't a POST | Opening the URL in a browser, for example |
 | `415` | Content type isn't `application/json` | The webhook's content type in GitHub is left on the default `application/x-www-form-urlencoded` |
-| `500` | A handler threw an error | A bug in one of the `webhooks.on(...)` handlers. The error is logged by `webhooks.onError()` |
+| `500` | A handler threw an error | A bug in the `webhooks.on(...)` handler or the functions it calls. The error is logged by `webhooks.onError()` |
 
 Other problems:
 - **No request arrives at all:** smee isn't running, the webhook's Payload URL doesn't match `SMEE_URL`, or the smee target path doesn't match the middleware's `path`.
