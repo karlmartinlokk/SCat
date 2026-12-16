@@ -28,7 +28,7 @@ The desktop version will also react to your own local work. Commits you haven't 
 
 1. GitHub sends a webhook to the backend for every event in a watched repo.
 2. The backend checks the request's HMAC-SHA256 signature, so it only trusts events that really came from GitHub ([details](backend/docs/webhooks.md)).
-3. Pure rule functions turn each event into a cat state, for example a failed `workflow_run` becomes `sick`.
+3. Pure rule functions filter out events that don't matter (such as a successful CI run) and turn the rest into a cat state, for example a failed `workflow_run` becomes `sick`.
 4. The new state is pushed to the frontend over Server-Sent Events, and the cat plays the matching animation.
 
 The cat first runs in a floating browser window (Document Picture-in-Picture, Chrome/Edge). Later in v2 it becomes a transparent, always-on-top lightweight desktop app built with Tauri.
@@ -36,7 +36,7 @@ The cat first runs in a floating browser window (Document Picture-in-Picture, Ch
 ## Tech stack
 
 - **Backend:** TypeScript, Node.js, Express 5, Vitest, ESLint + Prettier
-- **Frontend (planned for v1):** React + TypeScript
+- **Frontend (in progress):** React + TypeScript, Vite
 - **Database (planned for v1):** PostgreSQL
 - **Desktop (planned for v2):** Tauri
 - **Sprites:** a dependency-free Python script. Each frame is a grid of palette characters that gets exported to sprite sheets and a JSON atlas.
@@ -45,37 +45,56 @@ The cat first runs in a floating browser window (Document Picture-in-Picture, Ch
 
 ```
 backend/                 Express API (TypeScript)
-  src/controllers/       route handlers (health, webhooks)
+  src/controllers/       route handlers (health, webhooks, auth)
+  src/mood/              pure rules: event filter, event → mood, event → label
+  src/services/          GitHub API calls
   src/utils/config.ts    env var loading and validation
+  tests/                 Vitest tests
   docs/                  backend docs (webhooks, signature verification)
   smee.mjs               dev relay: forwards GitHub webhooks to localhost
-frontend/public/sprites/ exported sprite sheets + atlas.json
+docs/database/           database schema and design decisions
+frontend/                React app (TypeScript, Vite)
+  public/sprites/        exported sprite sheets + atlas.json
 sprite-tools/            sprite source (scat_sprites.py) and preview page
 ```
 
 ## Running locally
 
-Requires Node.js and a GitHub repo you can add a webhook to.
+Requires Node.js, a GitHub repo you can add a webhook to, and a GitHub App for logging in.
 
 ```bash
 cd backend
 npm install
+cp .env.example .env
 ```
 
-Create `backend/.env`:
+Then fill in the empty values in `backend/.env`. The server won't start if any of them is missing:
 
-```
-PORT=3003
-SMEE_URL=https://smee.io/your-channel
-WEBHOOK_SECRET=the-same-secret-as-in-github
-```
+| Variable | Value |
+|---|---|
+| `SMEE_URL` | your [smee.io](https://smee.io) channel URL |
+| `WEBHOOK_SECRET` | the same secret as in GitHub's webhook settings |
+| `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | from your GitHub App's settings |
+| `SESSION_SECRET` | any long random string |
 
-Then run these in two terminals:
+`GITHUB_CALLBACK_URL` has to match the callback URL in your GitHub App's settings. The database isn't used yet, so `DATABASE_URL` can keep its default value.
+
+Run these in `backend/`, each in its own terminal:
 
 ```bash
 npm run dev     # API with hot reload
 npm run smee    # forwards GitHub webhooks to localhost
 ```
+
+And the frontend in a third:
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+To run the backend tests, use `npm test` in `backend/`.
 
 Setting up the webhook on GitHub, and what each response code means, are covered in [backend/docs/webhooks.md](backend/docs/webhooks.md).
 
@@ -84,7 +103,8 @@ Setting up the webhook on GitHub, and what each response code means, are covered
 - [x] TypeScript backend with health check
 - [x] Webhook endpoint with signature verification
 - [x] Sprite set and export pipeline
-- [x] Mood rules (event → cat state) with tests on real saved payloads
+- [x] Mood rules (event → cat state) with tests
+- [x] GitHub login
 - [ ] PostgreSQL storage for followed repos and events
 - [ ] Live updates to the frontend over SSE
 - [ ] React dashboard and floating mini-mode cat (MVP target, January 2027)
