@@ -8,6 +8,10 @@ Table sessions { //connect-pg-simple sessions table format
   sid varchar [pk]
   sess json [not null, note: 'contains userId → users.github_id (not enforced by db)']
   expire timestamp(6) [not null]
+
+  indexes {
+    expire
+  }
 }
 
 Table installations {
@@ -30,9 +34,11 @@ Table repos {
 Table follows {
   user_github_id bigint
   repo_github_id bigint
+  mood moods [not null, default: 'neutral']
 
   indexes {
     (user_github_id, repo_github_id) [pk]
+    repo_github_id
   }
 }
 
@@ -56,8 +62,6 @@ Table events {
 Table cats {
   repo_github_id bigint [pk]
   name text
-  mood moods [not null, default: moods.neutral]
-  skin skins [not null, default: skins.default_skin]
 }
 
 Enum moods {
@@ -69,12 +73,8 @@ Enum moods {
   sick
 }
 
-Enum skins {
-  default_skin
-}
-
 Ref: repos.installation_github_id > installations.github_id [delete: cascade]
 Ref: follows.user_github_id > users.github_id [delete: cascade]
 Ref: follows.repo_github_id > repos.github_id [delete: cascade]
 Ref: events.repo_github_id > repos.github_id [delete: cascade]
-Ref: cats.repo_github_id - repos.github_id [delete: cascade]
+Ref: repos.github_id - cats.repo_github_id [delete: cascade] // one-to-one; dbml2sql puts the FK on the right-hand table, so cats must be on the right
