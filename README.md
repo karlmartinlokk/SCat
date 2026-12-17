@@ -2,7 +2,7 @@
 
 A pixel-art cat that keeps an eye on your team's repos, so you don't have to.
 
-> **Status: still a kitten (work in progress)**. It can already hear GitHub knocking (webhooks are received and verified), but it hasn't learned any tricks yet. See [Roadmap](#roadmap)
+> **Status: still a kitten (work in progress)**. It can already hear GitHub knocking (webhooks are received and verified) and knows which mood each event means, and its memory (the database schema) is ready, but it doesn't remember anything yet. See [Roadmap](#roadmap)
 
 *Despite the name, please don't shoo the cat :p*
 
@@ -17,6 +17,7 @@ Most GitHub notifications end up in an inbox nobody reads. SCat puts them on a s
 | What happens on GitHub | What the cat does |
 |---|---|
 | A teammate pushes to a branch you track | Watches it fly by: *"{name} pushed to {branch}"* ✈️ |
+| A new PR is opened | The cat gets curious 🐾 |
 | Your review is requested on a PR | A PR bubble pops up and the cat gets super curious 👀 |
 | A PR gets merged | Happy little celebration 🎉 |
 | CI fails | Gets sick, and perks back up once it passes again 🤒 |
@@ -37,7 +38,7 @@ The cat first runs in a floating browser window (Document Picture-in-Picture, Ch
 
 - **Backend:** TypeScript, Node.js, Express 5, Vitest, ESLint + Prettier
 - **Frontend (in progress):** React + TypeScript, Vite
-- **Database (planned for v1):** PostgreSQL
+- **Database:** PostgreSQL 18 (Docker Compose locally), SQL migrations with node-pg-migrate
 - **Desktop (planned for v2):** Tauri
 - **Sprites:** a dependency-free Python script. Each frame is a grid of palette characters that gets exported to sprite sheets and a JSON atlas.
 
@@ -49,10 +50,13 @@ backend/                 Express API (TypeScript)
   src/mood/              pure rules: event filter, event → mood, event → label
   src/services/          GitHub API calls
   src/utils/config.ts    env var loading and validation
+  src/utils/db.ts        Postgres connection pool
+  migrations/            SQL schema migrations (node-pg-migrate)
   tests/                 Vitest tests
   docs/                  backend docs (webhooks, signature verification)
   smee.mjs               dev relay: forwards GitHub webhooks to localhost
 docs/database/           database schema and design decisions
+docker-compose.yml       local PostgreSQL
 frontend/                React app (TypeScript, Vite)
   public/sprites/        exported sprite sheets + atlas.json
 sprite-tools/            sprite source (scat_sprites.py) and preview page
@@ -60,7 +64,15 @@ sprite-tools/            sprite source (scat_sprites.py) and preview page
 
 ## Running locally
 
-Requires Node.js, a GitHub repo you can add a webhook to, and a GitHub App for logging in.
+Requires Node.js, Docker, a GitHub repo you can add a webhook to, and a GitHub App for logging in.
+
+Start the database from the repo root. It runs in the background on port 5433:
+
+```bash
+docker compose up -d
+```
+
+Then set up the backend:
 
 ```bash
 cd backend
@@ -77,9 +89,15 @@ Then fill in the empty values in `backend/.env`. The server won't start if any o
 | `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | from your GitHub App's settings |
 | `SESSION_SECRET` | any long random string |
 
-`GITHUB_CALLBACK_URL` has to match the callback URL in your GitHub App's settings. The database isn't used yet, so `DATABASE_URL` can keep its default value.
+`GITHUB_CALLBACK_URL` has to match the callback URL in your GitHub App's settings. `DATABASE_URL` can keep its default value, which points at the Compose database.
 
-Run these in `backend/`, each in its own terminal:
+Create the tables (run again whenever a new migration is added):
+
+```bash
+npm run migrate up
+```
+
+Then run these in `backend/`, each in its own terminal:
 
 ```bash
 npm run dev     # API with hot reload
@@ -105,7 +123,9 @@ Setting up the webhook on GitHub, and what each response code means, are covered
 - [x] Sprite set and export pipeline
 - [x] Mood rules (event → cat state) with tests
 - [x] GitHub login
-- [ ] PostgreSQL storage for followed repos and events
+- [x] PostgreSQL schema and migrations
+- [ ] Storing users, sessions, events and followed repos
+- [ ] Per-user moods (your review, not your own pushes)
 - [ ] Live updates to the frontend over SSE
 - [ ] React dashboard and floating mini-mode cat (MVP target, January 2027)
 - [ ] Tauri desktop pet with local git states (spring 2027)
