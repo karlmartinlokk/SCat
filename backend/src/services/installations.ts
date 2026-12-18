@@ -11,7 +11,7 @@ const createInstallation = async (installation: Installation, repos: Repo[] | un
             `INSERT INTO installations (github_id, account_name, account_type)
             VALUES ($1, $2, $3)
             ON CONFLICT (github_id)
-            DO UPDATE SET account_name = EXCLUDED.account_name`,
+            DO UPDATE SET account_name = EXCLUDED.account_name;`,
             [installation.githubId, installation.accountName, installation.accountType]
         )
 
@@ -20,7 +20,7 @@ const createInstallation = async (installation: Installation, repos: Repo[] | un
                 `INSERT INTO repos (github_id, full_name, installation_github_id)
                 VALUES ($1, $2, $3)
                 ON CONFLICT (github_id)
-                DO UPDATE SET full_name = EXCLUDED.full_name, installation_github_id = EXCLUDED.installation_github_id`,
+                DO UPDATE SET full_name = EXCLUDED.full_name, installation_github_id = EXCLUDED.installation_github_id;`,
                 [repo.githubId, repo.fullName, installation.githubId]
             )
         }
