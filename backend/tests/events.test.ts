@@ -1,6 +1,7 @@
 import { EmitterWebhookEvent } from "@octokit/webhooks";
 import { describe, test, expect } from "vitest";
-import { gitEvent, webhookFilter } from "../src/mood/events.js";
+import { webhookFilter } from "../src/mood/events.js";
+import { gitEvent } from "../src/types/types.js";
 
 describe('webhookFilter returns', () => {
     test('false for tag push', () => {

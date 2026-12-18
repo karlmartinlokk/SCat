@@ -1,3 +1,5 @@
+type gitEvent = 'push' | 'pull_request.opened' | 'pull_request.review_requested' | 'pull_request.closed' | 'workflow_run.completed'
+
 interface GitHubTokens {
     access_token: string,
     expires_in: number,
@@ -19,4 +21,18 @@ interface User {
     avatarUrl: string
     htmlUrl: string
 }
-export { GitHubTokens, GitHubUser, User }
+
+type AccountType = 'User' | 'Organization'
+
+interface Installation {
+    githubId: number
+    accountName: string
+    accountType: AccountType
+}
+
+interface Repo {
+    githubId: number
+    fullName: string
+}
+
+export { gitEvent, GitHubTokens, GitHubUser, User, AccountType, Installation, Repo }
