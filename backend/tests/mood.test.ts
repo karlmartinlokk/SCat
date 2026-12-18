@@ -1,7 +1,7 @@
 import { describe, test, expect } from "vitest";
 import toMood from "../src/mood/mood.js";
 import { EmitterWebhookEvent } from "@octokit/webhooks";
-import { gitEvent } from "../src/mood/events.js";
+import { gitEvent } from "../src/types/types.js";
 
 test('push event returns "watch"', () => {
     const mockEvent = {
