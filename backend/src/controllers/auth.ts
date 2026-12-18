@@ -2,6 +2,7 @@ import { Router } from "express";
 import crypto from 'node:crypto'
 import { GITHUB_CALLBACK_URL, GITHUB_CLIENT_ID } from "../utils/config.js";
 import { exchangeCode, getUser } from "../services/github.js";
+import { upsertUser } from "../services/users.js";
 
 const authRouter = Router()
 
@@ -32,6 +33,8 @@ authRouter.get('/github/callback', async (req, res, next) => {
     try {
         const { accessToken, expiresIn, refreshToken } = await exchangeCode(code)
         const { githubId, login, avatarUrl, htmlUrl } = await getUser(accessToken)
+
+        await upsertUser(githubId, login, avatarUrl)
 
         req.session.regenerate((err) => {
             if (err) return next(err)

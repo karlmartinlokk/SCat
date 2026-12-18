@@ -27,7 +27,7 @@ SCat stores its data in PostgreSQL. The schema is defined in [`schema.dbml`](sch
 - **Duplicate-safe:** `delivery_id` is GitHub's unique ID per delivery, so a redelivered
   webhook can't create a second duplicate row.
 - **Uninstalling deletes everything:** every foreign key cascades on delete. Payloads can contain private repo data, which shouldn't be kept if the user wishes to strip SCat's access to the repo.
-- **Sessions aren't linked by a real FK.** This is more of a limitation. `connect-pg-simple` stores the user ID inside the `sess` JSON, which Postgres can't constrain. Due to this, sessions of a deleted user must be removed in the backend.
+- **Sessions aren't linked by a real FK.** This is more of a limitation. The backend stores the user's GitHub ID as `user.githubId` inside the `sess` JSON (→ `users.github_id`), which Postgres can't constrain. Due to this, sessions of a deleted user must be removed in the backend. (The column comment in the initial migration still says `userId`; it is out of date and has no effect.)
 - **The history query is pre-indexed:** `events (repo_github_id, received_at)` keeps
   newest events for each repo, to keep lookup fast as the table grows. Otherwise Postgres would have to read all the events every single time just to list the few most recent ones.
 - **The mood is per user, the cat is per repo:** the same event can mean different things to different people. A review request makes the requested reviewer's cat curious, a push shouldn't warn the person who pushed. So each user's mood lives on their `follows` row, while `cats` only holds what the whole team shares, like the name.
