@@ -6,7 +6,7 @@ Table users {
 
 Table sessions { //connect-pg-simple sessions table format
   sid varchar [pk]
-  sess json [not null, note: 'contains userId → users.github_id (not enforced by db)']
+  sess json [not null, note: 'contains userId → users.github_id (not enforced by db)'] // note matches the applied migration; the actual key is user.githubId (see README)
   expire timestamp(6) [not null]
 
   indexes {
