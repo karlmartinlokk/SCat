@@ -65,7 +65,7 @@ webhooks.on('installation_repositories.added', async ({ payload }) => {
         githubId: r.id,
         fullName: r.full_name
     }))
-    await addRepos(payload.installation.id, addedRepos)
+    await addRepos(addedRepos, payload.installation.id)
 
     console.log(`${addedRepos.length} repo(s) added to installation ${payload.installation.id}`)
 
