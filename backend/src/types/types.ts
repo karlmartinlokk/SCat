@@ -1,4 +1,4 @@
-type gitEvent = 'push' | 'pull_request.opened' | 'pull_request.review_requested' | 'pull_request.closed' | 'workflow_run.completed'
+type GitEventName = 'push' | 'pull_request.opened' | 'pull_request.review_requested' | 'pull_request.closed' | 'workflow_run.completed'
 
 interface GitHubTokens {
     access_token: string,
@@ -35,4 +35,13 @@ interface Repo {
     fullName: string
 }
 
-export { gitEvent, GitHubTokens, GitHubUser, User, AccountType, Installation, Repo }
+interface GitHubEvent {
+    deliveryId: string
+    type: string
+    action: string | null
+    actorGithubId: number
+    actorUsername: string
+    payload: object
+}
+
+export { GitEventName, GitHubTokens, GitHubUser, User, AccountType, Installation, Repo, GitHubEvent }

@@ -1,12 +1,12 @@
 import { describe, test, expect } from "vitest";
 import toMood from "../src/mood/mood.js";
 import { EmitterWebhookEvent } from "@octokit/webhooks";
-import { gitEvent } from "../src/types/types.js";
+import { GitEventName } from "../src/types/types.js";
 
 test('push event returns "watch"', () => {
     const mockEvent = {
         name: 'push'
-    } as EmitterWebhookEvent<gitEvent>
+    } as EmitterWebhookEvent<GitEventName>
 
     const res = toMood(mockEvent)
     expect(res).toBe('watch')
@@ -19,7 +19,7 @@ describe('pull request event', () => {
             payload: {
                 action: 'opened'
             }
-        } as EmitterWebhookEvent<gitEvent>
+        } as EmitterWebhookEvent<GitEventName>
 
         const res = toMood(mockEvent)
         expect(res).toBe('curious_generic')
@@ -34,7 +34,7 @@ describe('pull request event', () => {
                     login: 'karlmartinlokk'
                 }
             }
-        } as EmitterWebhookEvent<gitEvent>
+        } as EmitterWebhookEvent<GitEventName>
 
         const res = toMood(mockEvent)
         expect(res).toBe('curious_request')
@@ -48,7 +48,7 @@ describe('pull request event', () => {
                     login: 'johndoe'
                 }
             }
-        } as EmitterWebhookEvent<gitEvent>
+        } as EmitterWebhookEvent<GitEventName>
 
         const res = toMood(mockEvent)
         expect(res).toBe('curious_generic')
@@ -59,7 +59,7 @@ describe('pull request event', () => {
             payload: {
                 action: 'review_requested'
             }
-        } as EmitterWebhookEvent<gitEvent>
+        } as EmitterWebhookEvent<GitEventName>
 
         const res = toMood(mockEvent)
         expect(res).toBe('curious_generic')
@@ -70,7 +70,7 @@ describe('pull request event', () => {
             payload: {
                 action: 'closed'
             }
-        } as EmitterWebhookEvent<gitEvent>
+        } as EmitterWebhookEvent<GitEventName>
 
         const res = toMood(mockEvent)
         expect(res).toBe('celebrate')
@@ -83,7 +83,7 @@ test('CI fail event returns "sick"', () => {
         payload: {
             action: 'completed'
         }
-    } as EmitterWebhookEvent<gitEvent>
+    } as EmitterWebhookEvent<GitEventName>
 
     const res = toMood(mockEvent)
     expect(res).toBe('sick')

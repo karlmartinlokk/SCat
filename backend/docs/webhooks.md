@@ -63,7 +63,7 @@ There is no separate "merge" event in GitHub. A merge is a pull request being cl
 
 ### Adding a new event
 
-1. Add the event name to the `gitEvent` type in `src/types/types.ts` and to the array in `webhooks.on([...])`.
+1. Add the event name to the `GitEventName` type in `src/types/types.ts` and to the array in `webhooks.on([...])`.
 2. If only some of those events matter, add the condition to `webhookFilter`.
 3. Add its mood to `toMood` and its text to `toLabel`.
 4. Tick the event in GitHub's webhook settings.
@@ -105,5 +105,6 @@ GitHub expects a `2xx` response within 10 seconds, otherwise the delivery is mar
 Other problems:
 - **No request arrives at all:** smee isn't running, the webhook's Payload URL doesn't match `SMEE_URL`, or the smee target path doesn't match the middleware's `path`.
 - **Server crashes on startup with "Missing environment variable":** `.env` isn't in `backend/`, or a variable is missing from it.
+- **`500` on an event for a repo whose installation isn't in the database:** storing an event upserts its repo first, and `repos.installation_github_id` is a foreign key to `installations`. If the installation row is missing (its `installation` delivery failed, or the App was installed before installation handling existed), the upsert fails and the delivery gets a `500`. Redeliver the `installation.created` delivery first (or reinstall the App), then redeliver the failed event. Deduplication by delivery ID makes redelivering safe.
 
 The webhook's **Recent Deliveries** tab in GitHub shows every request GitHub sent and the response it got back. Check that first when something goes wrong. In the same place there is a **Redeliver** button for resending a previous request, which is useful for testing without actually having to do any git activities.

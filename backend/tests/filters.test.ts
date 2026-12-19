@@ -1,7 +1,7 @@
 import { EmitterWebhookEvent } from "@octokit/webhooks";
 import { describe, test, expect } from "vitest";
 import { webhookFilter } from "../src/mood/filters.js";
-import { gitEvent } from "../src/types/types.js";
+import { GitEventName } from "../src/types/types.js";
 
 describe('webhookFilter returns', () => {
     test('false for tag push', () => {
@@ -12,7 +12,7 @@ describe('webhookFilter returns', () => {
                 "deleted": false,
                 "commits": [{ "id": "a1b2c3", "message": "release v1.0" }]
             }
-        } as EmitterWebhookEvent<gitEvent>
+        } as EmitterWebhookEvent<GitEventName>
 
         const res = webhookFilter(mockEvent)
         expect(res).toBe(false)
@@ -26,7 +26,7 @@ describe('webhookFilter returns', () => {
                 deleted: false,
                 commits: []
             }
-        } as unknown as EmitterWebhookEvent<gitEvent> // TS rejects a direct cast because of the empty commits array
+        } as unknown as EmitterWebhookEvent<GitEventName> // TS rejects a direct cast because of the empty commits array
 
         const res = webhookFilter(mockEvent)
         expect(res).toBe(false)
@@ -40,7 +40,7 @@ describe('webhookFilter returns', () => {
                 deleted: true,
                 commits: [{}]
             }
-        } as EmitterWebhookEvent<gitEvent>
+        } as EmitterWebhookEvent<GitEventName>
 
         const res = webhookFilter(mockEvent)
         expect(res).toBe(false)
@@ -55,7 +55,7 @@ describe('webhookFilter returns', () => {
                     merged: false
                 }
             }
-        } as EmitterWebhookEvent<gitEvent>
+        } as EmitterWebhookEvent<GitEventName>
 
         const res = webhookFilter(mockEvent)
         expect(res).toBe(false)
@@ -70,7 +70,7 @@ describe('webhookFilter returns', () => {
                     conclusion: 'success'
                 }
             }
-        } as EmitterWebhookEvent<gitEvent>
+        } as EmitterWebhookEvent<GitEventName>
 
         const res = webhookFilter(mockEvent)
         expect(res).toBe(false)
@@ -84,7 +84,7 @@ describe('webhookFilter returns', () => {
                 deleted: false,
                 commits: [{}]
             }
-        } as EmitterWebhookEvent<gitEvent>
+        } as EmitterWebhookEvent<GitEventName>
 
         const res = webhookFilter(mockEvent)
         expect(res).toBe(true)
@@ -99,7 +99,7 @@ describe('webhookFilter returns', () => {
                     merged: false
                 }
             }
-        } as EmitterWebhookEvent<gitEvent>
+        } as EmitterWebhookEvent<GitEventName>
 
         const res = webhookFilter(mockEvent)
         expect(res).toBe(true)
@@ -114,7 +114,7 @@ describe('webhookFilter returns', () => {
                     merged: false
                 }
             }
-        } as EmitterWebhookEvent<gitEvent>
+        } as EmitterWebhookEvent<GitEventName>
 
         const res = webhookFilter(mockEvent)
         expect(res).toBe(true)
@@ -129,7 +129,7 @@ describe('webhookFilter returns', () => {
                     merged: true
                 }
             }
-        } as EmitterWebhookEvent<gitEvent>
+        } as EmitterWebhookEvent<GitEventName>
 
         const res = webhookFilter(mockEvent)
         expect(res).toBe(true)
@@ -144,7 +144,7 @@ describe('webhookFilter returns', () => {
                     conclusion: 'failure'
                 }
             }
-        } as EmitterWebhookEvent<gitEvent>
+        } as EmitterWebhookEvent<GitEventName>
 
         const res = webhookFilter(mockEvent)
         expect(res).toBe(true)

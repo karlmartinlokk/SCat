@@ -1,8 +1,8 @@
 import { EmitterWebhookEvent } from '@octokit/webhooks'
-import { type gitEvent } from '../types/types.js'
+import { type GitEventName } from '../types/types.js'
 import { userReviewRequested } from './filters.js'
 
-const toLabel = (event: EmitterWebhookEvent<gitEvent>) => {
+const toLabel = (event: EmitterWebhookEvent<GitEventName>) => {
     const { name, payload } = event
 
     if (name === 'push') {
