@@ -1,6 +1,6 @@
 import { EmitterWebhookEvent } from '@octokit/webhooks'
 import { type gitEvent } from '../types/types.js'
-import { userReviewRequested } from './events.js'
+import { userReviewRequested } from './filters.js'
 
 const toMood = (event: EmitterWebhookEvent<gitEvent>) => {
     const { name, payload } = event

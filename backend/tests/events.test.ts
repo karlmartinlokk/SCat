@@ -1,6 +1,6 @@
 import { EmitterWebhookEvent } from "@octokit/webhooks";
 import { describe, test, expect } from "vitest";
-import { webhookFilter } from "../src/mood/events.js";
+import { webhookFilter } from "../src/mood/filters.js";
 import { gitEvent } from "../src/types/types.js";
 
 describe('webhookFilter returns', () => {
