@@ -63,7 +63,7 @@ There is no separate "merge" event in GitHub. A merge is a pull request being cl
 
 ### Adding a new event
 
-1. Add the event name to the `gitEvent` type in `src/mood/events.ts` and to the array in `webhooks.on([...])`.
+1. Add the event name to the `gitEvent` type in `src/types/types.ts` and to the array in `webhooks.on([...])`.
 2. If only some of those events matter, add the condition to `webhookFilter`.
 3. Add its mood to `toMood` and its text to `toLabel`.
 4. Tick the event in GitHub's webhook settings.

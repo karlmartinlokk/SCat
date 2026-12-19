@@ -3,7 +3,7 @@ import { WEBHOOK_SECRET } from '../utils/config.js'
 import toMood from '../mood/mood.js'
 import toLabel from '../mood/label.js'
 import { webhookFilter } from '../mood/filters.js'
-import { deleteInstallation, addRepos, removeRepos, createInstallation } from '../services/installations.js'
+import { deleteInstallation, addRepos, removeRepos, createInstallation } from '../services/db/installations.js'
 import { AccountType, Installation, Repo } from '../types/types.js'
 
 const webhooks = new Webhooks({ secret: WEBHOOK_SECRET })

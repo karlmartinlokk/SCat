@@ -1,0 +1,5 @@
+const addEvent = () => {
+
+}
+
+export { addEvent }
