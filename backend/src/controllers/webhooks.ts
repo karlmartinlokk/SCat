@@ -4,11 +4,44 @@ import toMood from '../mood/mood.js'
 import toLabel from '../mood/label.js'
 import { webhookFilter } from '../mood/filters.js'
 import { deleteInstallation, addRepos, removeRepos, createInstallation } from '../services/db/installations.js'
-import { AccountType, Installation, Repo } from '../types/types.js'
+import { AccountType, GitHubEvent, Installation, Repo } from '../types/types.js'
+import { addEvent } from '../services/db/events.js'
 
 const webhooks = new Webhooks({ secret: WEBHOOK_SECRET })
 
-webhooks.on(['push', 'pull_request.opened' , 'pull_request.review_requested' , 'pull_request.closed', 'workflow_run.completed'], (event) => {
+webhooks.on(['push', 'pull_request.opened' , 'pull_request.review_requested' , 'pull_request.closed', 'workflow_run.completed'], async (event) => {
+    const payload = event.payload
+
+    if (!payload.installation?.id) {
+        console.warn(`No installation id found for event '${event.id}'`)
+        return
+    }
+    if (!payload.sender) {
+        console.warn(`No sender found for event '${event.id}'`)
+        return
+    }
+
+    const action = ('action' in payload) ? payload.action : null
+    const newEvent: GitHubEvent = {
+        deliveryId: event.id,
+        type: event.name,
+        action: action,
+        actorGithubId: payload.sender.id,
+        actorUsername: payload.sender.login,
+        payload: payload
+    }
+
+    const repo: Repo = {
+        githubId: payload.repository.id,
+        fullName: payload.repository.full_name,
+    }
+
+    const isNew: boolean = await addEvent(newEvent, repo, payload.installation.id)
+    if (!isNew) {
+        console.log(`Redelivery of event '${event.id}'`)
+        return
+    }
+
     if (!webhookFilter(event)) return
 
     console.log(toMood(event))
