@@ -1,8 +1,8 @@
 import { EmitterWebhookEvent } from "@octokit/webhooks"
 import { type GitEventName } from "../types/types.js"
 
-const userReviewRequested = (payload: EmitterWebhookEvent<'pull_request.review_requested'>['payload']) => {
-    return 'requested_reviewer' in payload && payload.requested_reviewer?.login === 'karlmartinlokk' //temp hard check
+const userReviewRequested = (payload: EmitterWebhookEvent<'pull_request.review_requested'>['payload'], viewerId: number) => {
+    return 'requested_reviewer' in payload && payload.requested_reviewer?.id === viewerId
 }
 
 const webhookFilter = (event: EmitterWebhookEvent<GitEventName>) => {

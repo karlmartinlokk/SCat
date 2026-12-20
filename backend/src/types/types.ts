@@ -44,4 +44,6 @@ interface GitHubEvent {
     payload: object
 }
 
-export { GitEventName, GitHubTokens, GitHubUser, User, AccountType, Installation, Repo, GitHubEvent }
+type Mood = 'neutral' | 'watch' | 'curious_generic' | 'curious_request' | 'celebrate' | 'sick'
+
+export { GitEventName, GitHubTokens, GitHubUser, User, AccountType, Installation, Repo, GitHubEvent, Mood }
