@@ -87,6 +87,8 @@ The handler doesn't catch database errors on purpose:
 
 GitHub doesn't retry failed deliveries automatically, so a failed event stays missing until it is resent. An automatic redelivery job is a possible later improvement.
 
+Known limitation: if the event is stored but a later step fails (for example a follower's mood write), the redelivery is treated as a duplicate and stops before the follower loop, so that mood change is lost. This is accepted for now: once moods are worked out from the stored events, the next relevant event sets the correct mood again. The alternative is to run the event insert and the mood writes in one transaction, so a failure also rolls back the insert.
+
 The pool in `src/utils/db.ts` sets `connectionTimeoutMillis` to 3 seconds. `pg` defaults to `0`, which waits for a connection forever: if the database stops answering, the handler would hang, the middleware would answer `202` at about 9 seconds, GitHub would record a success, and the event would be lost without any sign. With the timeout the handler fails fast and the delivery gets a `500` instead. `pool.on('error')` logs errors from idle connections, which would otherwise crash the server as an unhandled `error` event.
 
 ## Middleware mounting

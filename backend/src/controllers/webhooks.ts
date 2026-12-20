@@ -6,6 +6,7 @@ import { webhookFilter } from '../mood/filters.js'
 import { deleteInstallation, addRepos, removeRepos, createInstallation } from '../services/db/installations.js'
 import { AccountType, GitHubEvent, Installation, Repo } from '../types/types.js'
 import { addEvent } from '../services/db/events.js'
+import { getFollowers, setState } from '../services/db/follows.js'
 
 const webhooks = new Webhooks({ secret: WEBHOOK_SECRET })
 
@@ -44,8 +45,15 @@ webhooks.on(['push', 'pull_request.opened' , 'pull_request.review_requested' , '
 
     if (!webhookFilter(event)) return
 
-    console.log(toMood(event))
-    console.log(toLabel(event))
+    const followerIds = await getFollowers(repo.githubId)
+    for (const viewerId of followerIds) {
+        const mood = toMood(event, viewerId)
+        const label = toLabel(event, viewerId)
+
+        if (mood.state) await setState(mood.state, viewerId, repo.githubId)
+        if (mood.reaction) console.log(`${mood.reaction}, user ${viewerId}`)
+        if (label) console.log(`${label}, user ${viewerId}`)
+    }
 })
 
 webhooks.on('installation.created', async ({ payload }) => {
