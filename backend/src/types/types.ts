@@ -44,6 +44,11 @@ interface GitHubEvent {
     payload: object
 }
 
-type Mood = 'neutral' | 'watch' | 'curious_generic' | 'curious_request' | 'celebrate' | 'sick'
+type CatState = 'neutral' | 'curious_request' | 'sick'
+type CatReaction = 'watch' | 'curious_generic' | 'celebrate'
+interface Mood {
+    state: CatState | null
+    reaction: CatReaction | null
+}
 
-export { GitEventName, GitHubTokens, GitHubUser, User, AccountType, Installation, Repo, GitHubEvent, Mood }
+export { GitEventName, GitHubTokens, GitHubUser, User, AccountType, Installation, Repo, GitHubEvent, CatState, CatReaction, Mood }
