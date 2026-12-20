@@ -42,7 +42,7 @@ Once the webhook is saved, GitHub sends a `ping` event, which we can convenientl
 
 GitHub groups activity into events (sent in the `X-GitHub-Event` header), and most events have an `action` field in the body. Octokit lets handlers subscribe to either `event` or `event.action`.
 
-All handled events share one `webhooks.on([...])` handler in `src/controllers/webhooks.ts`, which passes each event through three pure functions from `src/mood/`:
+All handled events share one `webhooks.on([...])` handler in `src/controllers/webhooks.ts`. It first stores the event in the database (see [Storing events](#storing-events)), then passes it through three pure functions from `src/mood/`:
 1. **`webhookFilter`** decides whether the event matters. If it returns `false`, the handler stops there.
 2. **`toMood`** turns the event into a cat mood, for example `celebrate`.
 3. **`toLabel`** turns the event into the text shown to the user.
@@ -63,10 +63,31 @@ There is no separate "merge" event in GitHub. A merge is a pull request being cl
 
 ### Adding a new event
 
-1. Add the event name to the `gitEvent` type in `src/mood/events.ts` and to the array in `webhooks.on([...])`.
+1. Add the event name to the `GitEventName` type in `src/types/types.ts` and to the array in `webhooks.on([...])`.
 2. If only some of those events matter, add the condition to `webhookFilter`.
 3. Add its mood to `toMood` and its text to `toLabel`.
 4. Tick the event in GitHub's webhook settings.
+
+## Storing events
+
+Every handled event is stored in the `events` table before `webhookFilter` runs. The filter drops events the cat doesn't react to, such as successful workflow runs, but the mood exits still need them (a `success` on the same branch is what ends `sick`).
+
+`addEvent` in `src/services/db/events.ts` does two queries:
+1. **Upserts the event's repo.** `events.repo_github_id` is a foreign key to `repos`. The repo normally already exists from the installation events, so this usually changes nothing. It covers a missed `installation_repositories` delivery and keeps `full_name` current after a rename.
+2. **Inserts the event with `ON CONFLICT (delivery_id) DO NOTHING`.** `delivery_id` is the `X-GitHub-Delivery` header, which stays the same when a delivery is resent. `addEvent` returns `true` for a new event and `false` for a duplicate, and on `false` the handler stops, so a redelivery never triggers the cat twice.
+
+Events whose payload has no `installation` field are logged and skipped. Only the GitHub App's webhook includes it, so this happens if a plain repository webhook is still active.
+
+### When the database is down
+
+The handler doesn't catch database errors on purpose:
+1. The query throws, the middleware answers `500`, and GitHub marks the delivery as failed.
+2. Once the database is back, resend the delivery by hand with **Redeliver** in **Recent Deliveries**.
+3. Deduplication makes this safe: if the first attempt did store the row, the redelivery is a no-op.
+
+GitHub doesn't retry failed deliveries automatically, so a failed event stays missing until it is resent. An automatic redelivery job is a possible later improvement.
+
+The pool in `src/utils/db.ts` sets `connectionTimeoutMillis` to 3 seconds. `pg` defaults to `0`, which waits for a connection forever: if the database stops answering, the handler would hang, the middleware would answer `202` at about 9 seconds, GitHub would record a success, and the event would be lost without any sign. With the timeout the handler fails fast and the delivery gets a `500` instead. `pool.on('error')` logs errors from idle connections, which would otherwise crash the server as an unhandled `error` event.
 
 ## Middleware mounting
 
@@ -100,10 +121,11 @@ GitHub expects a `2xx` response within 10 seconds, otherwise the delivery is mar
 | `400` | Required header missing, or signature doesn't match | No secret is set in GitHub's webhook settings (GitHub only sends the signature header when one is set), or `WEBHOOK_SECRET` in `.env` differs from the secret in GitHub (watch for stray quotes or spaces) |
 | `404` | Request to `/webhooks` wasn't a POST | Opening the URL in a browser, for example |
 | `415` | Content type isn't `application/json` | The webhook's content type in GitHub is left on the default `application/x-www-form-urlencoded` |
-| `500` | A handler threw an error | A bug in the `webhooks.on(...)` handler or the functions it calls. The error is logged by `webhooks.onError()` |
+| `500` | A handler threw an error | The database is unreachable (see [When the database is down](#when-the-database-is-down)), or a bug in the `webhooks.on(...)` handler or the functions it calls. The error is logged by `webhooks.onError()` |
 
 Other problems:
 - **No request arrives at all:** smee isn't running, the webhook's Payload URL doesn't match `SMEE_URL`, or the smee target path doesn't match the middleware's `path`.
 - **Server crashes on startup with "Missing environment variable":** `.env` isn't in `backend/`, or a variable is missing from it.
+- **`500` on an event for a repo whose installation isn't in the database:** storing an event upserts its repo first, and `repos.installation_github_id` is a foreign key to `installations`. If the installation row is missing (its `installation` delivery failed, or the App was installed before installation handling existed), the upsert fails and the delivery gets a `500`. Redeliver the `installation.created` delivery first (or reinstall the App), then redeliver the failed event. Deduplication by delivery ID makes redelivering safe.
 
 The webhook's **Recent Deliveries** tab in GitHub shows every request GitHub sent and the response it got back. Check that first when something goes wrong. In the same place there is a **Redeliver** button for resending a previous request, which is useful for testing without actually having to do any git activities.

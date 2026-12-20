@@ -1,4 +1,4 @@
-import { pool } from "../utils/db.js"
+import { pool } from "../../utils/db.js"
 
 const upsertUser = async (githubId: number, login: string, avatarUrl: string) => {
     await pool.query(

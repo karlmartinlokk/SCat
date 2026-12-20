@@ -1,11 +1,11 @@
 import { EmitterWebhookEvent } from "@octokit/webhooks"
-import { type gitEvent } from "../types/types.js"
+import { type GitEventName } from "../types/types.js"
 
 const userReviewRequested = (payload: EmitterWebhookEvent<'pull_request.review_requested'>['payload']) => {
     return 'requested_reviewer' in payload && payload.requested_reviewer?.login === 'karlmartinlokk' //temp hard check
 }
 
-const webhookFilter = (event: EmitterWebhookEvent<gitEvent>) => {
+const webhookFilter = (event: EmitterWebhookEvent<GitEventName>) => {
     if (event.name === 'push') {
         if (!event.payload.ref.startsWith('refs/heads/')) return false// push event also triggers when pushing a tag; we only want branches
         if (event.payload.commits.length === 0 || event.payload.deleted) return false// we dont want to notify for branch deletions or empty branch creations        

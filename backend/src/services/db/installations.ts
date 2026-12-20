@@ -1,5 +1,5 @@
-import { Installation, Repo } from "../types/types.js"
-import { pool } from "../utils/db.js"
+import { Installation, Repo } from "../../types/types.js"
+import { pool } from "../../utils/db.js"
 
 const createInstallation = async (installation: Installation, repos: Repo[] | undefined) => {
     const client = await pool.connect()
