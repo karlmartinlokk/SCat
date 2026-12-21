@@ -1,5 +1,5 @@
 import { describe, test, expect } from "vitest";
-import toMood from "../src/mood/mood.js";
+import { prioritizeState, toMood } from "../src/mood/mood.js";
 import { EmitterWebhookEvent } from "@octokit/webhooks";
 import { GitEventName } from "../src/types/types.js";
 
@@ -153,5 +153,24 @@ describe('CI fail event', () => {
 
         const res = toMood(mockEvent, VIEWER_ID)
         expect(res).toEqual({ state: null, reaction: null })
+    })
+})
+
+describe('mood prioritizer picks', () => {
+    test("'sick' when sick and pending review exists", () => {
+        const res = prioritizeState(true, true)
+        expect(res).toEqual('sick')
+    })
+    test("'sick' when sick and pending review does not exist", () => {
+        const res = prioritizeState(true, false)
+        expect(res).toEqual('sick')
+    })
+    test("'curious_request' when not sick and pending review exists", () => {
+        const res = prioritizeState(false, true)
+        expect(res).toEqual('curious_request')
+    })
+    test("'neutral' when neither", () => {
+        const res = prioritizeState(false, false)
+        expect(res).toEqual('neutral')
     })
 })

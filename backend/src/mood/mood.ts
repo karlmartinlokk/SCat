@@ -1,5 +1,5 @@
 import { EmitterWebhookEvent } from '@octokit/webhooks'
-import { type GitEventName, type Mood } from '../types/types.js'
+import { CatState, type GitEventName, type Mood } from '../types/types.js'
 import { userReviewRequested } from './filters.js'
 
 const toMood = (event: EmitterWebhookEvent<GitEventName>, viewerId: number): Mood => {
@@ -23,4 +23,10 @@ const toMood = (event: EmitterWebhookEvent<GitEventName>, viewerId: number): Moo
     return {state: null, reaction: null}
 }
 
-export default toMood
+const prioritizeState = (isSick: boolean, hasPendingReview: boolean): CatState => { // sick > curious_request > neutral
+    if (isSick) return 'sick'
+    if (hasPendingReview) return 'curious_request'
+    return 'neutral'
+}
+
+export { toMood, prioritizeState }
