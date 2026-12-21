@@ -2,11 +2,11 @@ import { EmitterWebhookEvent } from '@octokit/webhooks'
 import { type GitEventName } from '../types/types.js'
 import { userReviewRequested } from './filters.js'
 
-const toLabel = (event: EmitterWebhookEvent<GitEventName>) => {
+const toLabel = (event: EmitterWebhookEvent<GitEventName>, viewerId: number) => {
     const { name, payload } = event
 
     if (name === 'push') {
-        return `${payload.pusher.name} pushed ${payload.commits.length} commit(s) to branch ${payload.ref.replace('refs/heads/', '')} in ${payload.repository.name}`
+        return `${payload.sender?.login} pushed ${payload.commits.length} commit(s) to branch ${payload.ref.replace('refs/heads/', '')} in ${payload.repository.name}`
     }
 
     if (name === 'pull_request') {
@@ -15,15 +15,15 @@ const toLabel = (event: EmitterWebhookEvent<GitEventName>) => {
         }
 
         if (payload.action === 'review_requested') {
-            if (userReviewRequested(payload)) {
+            if (userReviewRequested(payload, viewerId)) {
                 return `Your review requested for PR ${payload.pull_request.title} (#${payload.pull_request.number}) in ${payload.repository.name}`
             }
             // octokit typing is weird, teams are normally in requested_teams, but octokit types requested_reviewers as users OR teams
             // spreading both into one array also lets the null filter narrow properly
             const reviewers = [...payload.pull_request.requested_reviewers, ...payload.pull_request.requested_teams]
                 .filter(r => r !== null)
+                .filter(r => r.id !== viewerId)
                 .map(r => 'login' in r ? r.login : `team ${r.name}`)
-                .filter(r => r !== 'karlmartinlokk') //temp hard check
                 .join(', ')
             return `New PR ${payload.pull_request.title} (#${payload.pull_request.number}) in ${payload.repository.name} from ${payload.pull_request.user?.login}. Review requested from ${reviewers}.`
         }

@@ -42,16 +42,37 @@ Once the webhook is saved, GitHub sends a `ping` event, which we can convenientl
 
 GitHub groups activity into events (sent in the `X-GitHub-Event` header), and most events have an `action` field in the body. Octokit lets handlers subscribe to either `event` or `event.action`.
 
-All handled events share one `webhooks.on([...])` handler in `src/controllers/webhooks.ts`. It first stores the event in the database (see [Storing events](#storing-events)), then passes it through three pure functions from `src/mood/`:
-1. **`webhookFilter`** decides whether the event matters. If it returns `false`, the handler stops there.
-2. **`toMood`** turns the event into a cat mood, for example `celebrate`.
-3. **`toLabel`** turns the event into the text shown to the user.
+All handled events share one `webhooks.on([...])` handler in `src/controllers/webhooks.ts`:
+1. Event is stored in the database (see [Storing events](#storing-events)).
+2. Filter decides whether the event matters. If it returns `false`, the handler stops there.
+3. All repo followers are looked up from the database (`getFollowers`)
+4. For each follower, work out what the event means for that person, the *viewer*:
+    - **`toMood(event, viewerId)`** returns `{ state, reaction }`, where both can be nullable.
+    - **`toLabel(event, viewerId)`** returns the text shown to that user.
+    - If there is a `state`, it is written to the follower's `follows` row (`setState`).
+
+The same event gives different results for different followers. For example, when user 1 pushes, all the followers other than user 1 themself get the `watch` reaction, while user 1 gets only a label. 
+There is no "current user" in this handler: webhooks come from GitHub, not from a logged-in browser, so the server works out who is affected.
+
+The two kinds of mood are typed separately in `src/types/types.ts`, so a reaction can't be written to the database:
+- **States** (`CatState`: `sick`, `curious_request`, `neutral`) are the cat's lasting "toggleable" mood, stored per user per repo.
+- **Reactions** (`CatReaction`: `watch`, `curious_generic`, `celebrate`) are one-time events and play on top of the current state and are never stored.
+
+| Event | What the viewer gets |
+|---|---|
+| Someone else pushes | `watch` reaction |
+| Someone else opens a PR | `curious_generic` reaction |
+| Your review is requested | `curious_request` state |
+| Someone else's review is requested (not by you) | `curious_generic` reaction |
+| PR merged | `celebrate` reaction, for every follower |
+| CI fails on a run you started (`workflow_run.actor`) | `sick` state |
+| Your own push, PR, or review request | Label only |
 
 `toMood` relies on the filter having run first. For example, it returns `celebrate` for any closed PR, because unmerged ones never reach it.
 
-The mood and label are currently only logged to the console.
+Reactions and labels are currently only logged to the console; they will be sent to each user's browser over SSE.
 
-| Reaction | Event | Condition in `webhookFilter` |
+| Trigger | Event | Condition in `webhookFilter` |
 |---|---|---|
 | Push | `push` | The push is to a branch (not a tag), has at least one commit, and isn't a branch deletion |
 | New PR | `pull_request.opened` | — |
@@ -86,6 +107,8 @@ The handler doesn't catch database errors on purpose:
 3. Deduplication makes this safe: if the first attempt did store the row, the redelivery is a no-op.
 
 GitHub doesn't retry failed deliveries automatically, so a failed event stays missing until it is resent. An automatic redelivery job is a possible later improvement.
+
+Known limitation: if the event is stored but a later step fails (for example a follower's mood write), the redelivery is treated as a duplicate and stops before the follower loop, so that mood change is lost. This is accepted for now: once moods are worked out from the stored events, the next relevant event sets the correct mood again. The alternative is to run the event insert and the mood writes in one transaction, so a failure also rolls back the insert.
 
 The pool in `src/utils/db.ts` sets `connectionTimeoutMillis` to 3 seconds. `pg` defaults to `0`, which waits for a connection forever: if the database stops answering, the handler would hang, the middleware would answer `202` at about 9 seconds, GitHub would record a success, and the event would be lost without any sign. With the timeout the handler fails fast and the delivery gets a `500` instead. `pool.on('error')` logs errors from idle connections, which would otherwise crash the server as an unhandled `error` event.
 
