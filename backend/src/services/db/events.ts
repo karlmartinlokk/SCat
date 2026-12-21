@@ -19,4 +19,32 @@ const addEvent = async ({deliveryId, type, action, actorGithubId, actorUsername,
     return res.rowCount === 1 // false when the delivery was already stored
 }
 
-export { addEvent }
+const isSick = async (viewerId: number, repoGithubId: number): Promise<boolean> => {
+    const res = await pool.query<{ 'sick': boolean }>(
+        `SELECT EXISTS (
+            SELECT 1 FROM events
+            WHERE payload->'workflow_run'->>'conclusion' = 'failure' AND (
+                COALESCE(
+                    (SELECT received_at FROM events
+                    WHERE payload->'workflow_run'->>'conclusion' = 'success'
+                    AND repo_github_id = $2
+                    ORDER BY received_at DESC LIMIT 1),
+                '-infinity')
+            ) < received_at
+            AND (payload->'workflow_run'->'actor'->>'id')::bigint = $1
+            AND repo_github_id = $2
+        ) AS sick;`,
+        [viewerId, repoGithubId]
+    )
+
+    return res.rows[0].sick
+}
+
+const hasPendingReview = async (): Promise<boolean> => {
+    await pool.query(
+        ``
+    )
+    return false
+}
+
+export { addEvent, isSick, hasPendingReview }
