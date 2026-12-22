@@ -51,22 +51,7 @@ All handled events share one `webhooks.on([...])` handler in `src/controllers/we
     - **`toLabel(event, viewerId)`** returns the text shown to that user.
     - If there is a `state`, it is written to the follower's `follows` row (`setState`).
 
-The same event gives different results for different followers. For example, when user 1 pushes, all the followers other than user 1 themself get the `watch` reaction, while user 1 gets only a label. 
-There is no "current user" in this handler: webhooks come from GitHub, not from a logged-in browser, so the server works out who is affected.
-
-The two kinds of mood are typed separately in `src/types/types.ts`, so a reaction can't be written to the database:
-- **States** (`CatState`: `sick`, `curious_request`, `neutral`) are the cat's lasting "toggleable" mood, stored per user per repo.
-- **Reactions** (`CatReaction`: `watch`, `curious_generic`, `celebrate`) are one-time events and play on top of the current state and are never stored.
-
-| Event | What the viewer gets |
-|---|---|
-| Someone else pushes | `watch` reaction |
-| Someone else opens a PR | `curious_generic` reaction |
-| Your review is requested | `curious_request` state |
-| Someone else's review is requested (not by you) | `curious_generic` reaction |
-| PR merged | `celebrate` reaction, for every follower |
-| CI fails on a run you started (`workflow_run.actor`) | `sick` state |
-| Your own push, PR, or review request | Label only |
+What each event means for each viewer (states, reactions, priority, and when a state ends) is described in [moods.md](moods.md).
 
 `toMood` relies on the filter having run first. For example, it returns `celebrate` for any closed PR, because unmerged ones never reach it.
 
