@@ -22,17 +22,19 @@ const addEvent = async ({deliveryId, type, action, actorGithubId, actorUsername,
 const isSick = async (viewerId: number, repoGithubId: number): Promise<boolean> => {
     const res = await pool.query<{ 'sick': boolean }>(
         `SELECT EXISTS (
-            SELECT 1 FROM events
-            WHERE payload->'workflow_run'->>'conclusion' = 'failure' AND (
+            SELECT 1 FROM events f
+            WHERE f.payload->'workflow_run'->>'conclusion' = 'failure' AND (
                 COALESCE(
-                    (SELECT received_at FROM events
-                    WHERE payload->'workflow_run'->>'conclusion' = 'success'
-                    AND repo_github_id = $2
-                    ORDER BY received_at DESC LIMIT 1),
+                    (SELECT s.received_at FROM events s
+                    WHERE s.payload->'workflow_run'->>'conclusion' = 'success'
+                    AND s.repo_github_id = $2
+                    AND s.payload->'workflow_run'->>'head_branch' = f.payload->'workflow_run'->>'head_branch'
+                    AND s.payload->'workflow_run'->>'workflow_id' = f.payload->'workflow_run'->>'workflow_id'
+                    ORDER BY s.received_at DESC LIMIT 1),
                 '-infinity')
-            ) < received_at
-            AND (payload->'workflow_run'->'actor'->>'id')::bigint = $1
-            AND repo_github_id = $2
+            ) < f.received_at
+            AND (f.payload->'workflow_run'->'actor'->>'id')::bigint = $1
+            AND f.repo_github_id = $2
         ) AS sick;`,
         [viewerId, repoGithubId]
     )
