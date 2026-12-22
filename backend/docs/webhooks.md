@@ -43,11 +43,13 @@ Once the webhook is saved, GitHub sends a `ping` event, which we can convenientl
 GitHub groups activity into events (sent in the `X-GitHub-Event` header), and most events have an `action` field in the body. Octokit lets handlers subscribe to either `event` or `event.action`.
 
 All handled events share one `webhooks.on([...])` handler in `src/controllers/webhooks.ts`:
-1. Event is stored in the database (see [Storing events](#storing-events)).
-2. Filter decides whether the event matters. If it returns `false`, the handler stops there.
-3. All repo followers are looked up from the database (`getFollowers`)
-4. For each follower, work out what the event means for that person, the *viewer*:
-    - **`toMood(event, viewerId)`** returns `{ state, reaction }`, where both can be nullable.
+1. The event is stored in the database (see [Storing events](#storing-events)). A redelivery stops here.
+2. All repo followers are looked up from the database (`getFollowers`).
+3. `webhookFilter` decides once whether the event matters, and the result is kept as `relevant`.
+4. For each follower, the *viewer*:
+    - **On a `workflow_run`,** `recomputeState` works out the follower's lasting state from the stored events and saves it (see [When a state ends](moods.md#when-a-state-ends)). This runs before the filter takes effect, because the filter drops successful runs, and a success is what ends `sick`.
+    - **If the event isn't `relevant`,** the loop moves on to the next follower.
+    - **`toMood(event, viewerId)`** returns `{ state, reaction }`, where either can be `null`.
     - **`toLabel(event, viewerId)`** returns the text shown to that user.
     - If there is a `state`, it is written to the follower's `follows` row (`setState`).
 

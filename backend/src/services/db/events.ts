@@ -42,7 +42,7 @@ const isSick = async (viewerId: number, repoGithubId: number): Promise<boolean> 
     return res.rows[0].sick
 }
 
-const hasPendingReview = async (): Promise<boolean> => {
+const hasPendingReview = async (_viewerId: number, _repoGithubId: number): Promise<boolean> => {
     await pool.query(
         ``
     )

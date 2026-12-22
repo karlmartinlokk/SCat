@@ -12,12 +12,14 @@ const getFollowers = async (repoGithubId: number): Promise<number[]> => {
 }
 
 const setState = async (mood: CatState, userGithubId: number, repoGithubId: number) => {
-    await pool.query(
+    const res = await pool.query(
         `UPDATE follows SET mood = $1
         WHERE user_github_id = $2
-        AND repo_github_id = $3;`,
+        AND repo_github_id = $3
+        AND mood != $1;`,
         [mood, userGithubId, repoGithubId]
     )
+    return res.rowCount === 1
 }
 
 export { getFollowers, setState }

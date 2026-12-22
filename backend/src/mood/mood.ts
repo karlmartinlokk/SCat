@@ -17,7 +17,7 @@ const toMood = (event: EmitterWebhookEvent<GitEventName>, viewerId: number): Moo
     }
 
     if (name === 'workflow_run' && payload.action === 'completed') {
-        return (payload.workflow_run.actor?.id === viewerId) ? {state: 'sick', reaction: null} : {state: null, reaction: null} // success is omitted, so this event is always CI fail
+        return {state: null, reaction: null} // sick is set by recomputeState from the stored runs, not here
     }
 
     return {state: null, reaction: null}

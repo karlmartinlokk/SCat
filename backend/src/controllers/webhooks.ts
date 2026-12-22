@@ -7,6 +7,7 @@ import { deleteInstallation, addRepos, removeRepos, createInstallation } from '.
 import { AccountType, GitHubEvent, Installation, Repo } from '../types/types.js'
 import { addEvent } from '../services/db/events.js'
 import { getFollowers, setState } from '../services/db/follows.js'
+import { recomputeState } from '../services/catState.js'
 
 const webhooks = new Webhooks({ secret: WEBHOOK_SECRET })
 
@@ -43,10 +44,15 @@ webhooks.on(['push', 'pull_request.opened' , 'pull_request.review_requested' , '
         return
     }
 
-    if (!webhookFilter(event)) return
-
     const followerIds = await getFollowers(repo.githubId)
+    const relevant = webhookFilter(event)
     for (const viewerId of followerIds) {
+        if (event.name === 'workflow_run') {
+            const res = await recomputeState(viewerId, repo.githubId)
+            if (res !== null) console.log(`State changed to ${res}, user ${viewerId}`)
+        }
+        if (!relevant) continue
+
         const mood = toMood(event, viewerId)
         const label = toLabel(event, viewerId)
 

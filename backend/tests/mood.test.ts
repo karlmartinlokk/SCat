@@ -129,7 +129,7 @@ describe('pull request event', () => {
 })
 
 describe('CI fail event', () => {
-    test('returns "sick" state when viewer started the workflow run', () => {
+    test('returns no state or reaction when viewer started the workflow run (sick comes from recomputeState)', () => {
         const mockEvent = {
             name: 'workflow_run',
             payload: {
@@ -139,7 +139,7 @@ describe('CI fail event', () => {
         } as EmitterWebhookEvent<GitEventName>
 
         const res = toMood(mockEvent, VIEWER_ID)
-        expect(res).toEqual({ state: 'sick', reaction: null })
+        expect(res).toEqual({ state: null, reaction: null })
     })
 
     test('returns no state or reaction when someone else started the workflow run', () => {

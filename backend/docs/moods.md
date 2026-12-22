@@ -50,8 +50,8 @@ States are worked out from the stored events rather than switched off by a singl
 
 Only the conclusions `failure` and `success` are considered. Runs that end as `timed_out`, `cancelled` or anything else are ignored in both directions: they neither make the cat sick nor cure it. `webhookFilter` makes the same choice.
 
-Status: the query exists; running it on each `workflow_run` and storing the result (instead of setting `sick` directly from `toMood`) is in progress.
+On every completed `workflow_run`, success or failure, the webhook handler calls `recomputeState(viewerId, repoGithubId)` (`src/services/catState.ts`) for each follower. It asks `isSick` and `hasPendingReview`, picks the state with `prioritizeState`, and saves it with `setState`. `setState` only touches the row when the value actually differs, so `recomputeState` returns the new state when it changed and `null` when it didn't. `toMood` itself never returns `sick`.
 
 ### `curious_request`
 
-Planned: the state ends when you submit the review (`pull_request_review.submitted`), when the request is removed (`pull_request.review_request_removed`), or when the PR is closed. Until that is built, `curious_request` is set but never cleared.
+Planned: the state ends when you submit the review (`pull_request_review.submitted`), when the request is removed (`pull_request.review_request_removed`), or when the PR is closed. Until that is built, `hasPendingReview` always returns `false`. So `curious_request` is set by `toMood` when your review is requested, and is cleared again by the next `workflow_run` recompute in that repo, whether or not you reviewed.
