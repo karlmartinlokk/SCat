@@ -45,13 +45,11 @@ const isSick = async (viewerId: number, repoGithubId: number): Promise<boolean> 
 const hasPendingReview = async (viewerId: number, repoGithubId: number): Promise<boolean> => {
     const res = await pool.query<{ 'pending': boolean }>(
         `SELECT EXISTS (
-        SELECT requested.type, requested.action FROM events requested
+        SELECT 1 FROM events requested
         WHERE requested.type = 'pull_request' AND requested.action = 'review_requested' AND (
-            COALESCE(
-                (SELECT resolved.received_at FROM events resolved
+            COALESCE((
+                SELECT resolved.received_at FROM events resolved
                 WHERE (
-                    (resolved.type = 'pull_request' AND resolved.action = 'closed') 
-                    OR
                     (resolved.type = 'pull_request_review' AND resolved.action = 'submitted' AND (resolved.payload->'review'->'user'->>'id')::bigint = $1)
                     OR
                     (resolved.type = 'pull_request' AND resolved.action = 'review_request_removed' AND (resolved.payload->'requested_reviewer'->>'id')::bigint = $1)
@@ -64,6 +62,13 @@ const hasPendingReview = async (viewerId: number, repoGithubId: number): Promise
         ) < requested.received_at
         AND (requested.payload->'requested_reviewer'->>'id')::bigint = $1
         AND requested.repo_github_id = $2
+        AND COALESCE ((
+            SELECT status.action FROM events status
+            WHERE status.type = 'pull_request' AND status.action IN ('closed', 'reopened')
+            AND status.repo_github_id = requested.repo_github_id
+            AND status.payload->'pull_request'->>'number'= requested.payload->'pull_request'->>'number'
+            ORDER BY status.received_at DESC LIMIT 1
+        ), 'reopened') != 'closed'
         ) AS pending`,
         [viewerId, repoGithubId]
     )

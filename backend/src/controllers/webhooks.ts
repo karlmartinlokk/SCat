@@ -11,7 +11,7 @@ import { recomputeState } from '../services/catState.js'
 
 const webhooks = new Webhooks({ secret: WEBHOOK_SECRET })
 
-webhooks.on(['push', 'pull_request.opened' , 'pull_request.review_requested', 'pull_request.review_request_removed', 'pull_request_review.submitted' , 'pull_request.closed', 'workflow_run.completed'], async (event) => {
+webhooks.on(['push', 'pull_request.opened' , 'pull_request.reopened', 'pull_request.review_requested', 'pull_request.review_request_removed', 'pull_request_review.submitted' , 'pull_request.closed', 'workflow_run.completed'], async (event) => {
     const payload = event.payload
 
     if (!payload.installation?.id) {
