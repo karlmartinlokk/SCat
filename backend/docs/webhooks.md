@@ -43,32 +43,18 @@ Once the webhook is saved, GitHub sends a `ping` event, which we can convenientl
 GitHub groups activity into events (sent in the `X-GitHub-Event` header), and most events have an `action` field in the body. Octokit lets handlers subscribe to either `event` or `event.action`.
 
 All handled events share one `webhooks.on([...])` handler in `src/controllers/webhooks.ts`:
-1. Event is stored in the database (see [Storing events](#storing-events)).
-2. Filter decides whether the event matters. If it returns `false`, the handler stops there.
-3. All repo followers are looked up from the database (`getFollowers`)
-4. For each follower, work out what the event means for that person, the *viewer*:
-    - **`toMood(event, viewerId)`** returns `{ state, reaction }`, where both can be nullable.
+1. The event is stored in the database (see [Storing events](#storing-events)). A redelivery stops here.
+2. All repo followers are looked up from the database (`getFollowers`).
+3. `webhookFilter` decides once whether the event matters, and the result is kept as `relevant`.
+4. For each follower, the *viewer*:
+    - **On a `workflow_run`, `pull_request` or `pull_request_review`,** `recomputeState` works out the follower's lasting state from the stored events and saves it to their `follows` row (see [When a state ends](moods.md#when-a-state-ends)). This runs before the filter takes effect, because the filter drops events that end states: a successful run ends `sick`, and a PR closed without merging ends `curious_request`.
+    - **If the event isn't `relevant`,** the loop moves on to the next follower.
+    - **`toReaction(event, viewerId)`** returns the one-shot reaction, or `null`.
     - **`toLabel(event, viewerId)`** returns the text shown to that user.
-    - If there is a `state`, it is written to the follower's `follows` row (`setState`).
 
-The same event gives different results for different followers. For example, when user 1 pushes, all the followers other than user 1 themself get the `watch` reaction, while user 1 gets only a label. 
-There is no "current user" in this handler: webhooks come from GitHub, not from a logged-in browser, so the server works out who is affected.
+What each event means for each viewer (states, reactions, priority, and when a state ends) is described in [moods.md](moods.md).
 
-The two kinds of mood are typed separately in `src/types/types.ts`, so a reaction can't be written to the database:
-- **States** (`CatState`: `sick`, `curious_request`, `neutral`) are the cat's lasting "toggleable" mood, stored per user per repo.
-- **Reactions** (`CatReaction`: `watch`, `curious_generic`, `celebrate`) are one-time events and play on top of the current state and are never stored.
-
-| Event | What the viewer gets |
-|---|---|
-| Someone else pushes | `watch` reaction |
-| Someone else opens a PR | `curious_generic` reaction |
-| Your review is requested | `curious_request` state |
-| Someone else's review is requested (not by you) | `curious_generic` reaction |
-| PR merged | `celebrate` reaction, for every follower |
-| CI fails on a run you started (`workflow_run.actor`) | `sick` state |
-| Your own push, PR, or review request | Label only |
-
-`toMood` relies on the filter having run first. For example, it returns `celebrate` for any closed PR, because unmerged ones never reach it.
+`toReaction` relies on the filter having run first. For example, it returns `celebrate` for any closed PR, because unmerged ones never reach it.
 
 Reactions and labels are currently only logged to the console; they will be sent to each user's browser over SSE.
 
@@ -79,6 +65,7 @@ Reactions and labels are currently only logged to the console; they will be sent
 | Review requested | `pull_request.review_requested` | — |
 | PR merged | `pull_request.closed` | `pull_request.merged` is `true` (otherwise the PR was closed without merging) |
 | CI failed | `workflow_run.completed` | `workflow_run.conclusion` is `"failure"` |
+| PR reopened, review request removed, review submitted | `pull_request.reopened`, `pull_request.review_request_removed`, `pull_request_review.submitted` | — (they give no reaction or label; they only feed the recompute for `curious_request`) |
 
 There is no separate "merge" event in GitHub. A merge is a pull request being closed with `merged: true`. Events without a registered handler (such as `ping`) and events blocked by the filter are still verified and answered with `200`.
 
@@ -86,7 +73,7 @@ There is no separate "merge" event in GitHub. A merge is a pull request being cl
 
 1. Add the event name to the `GitEventName` type in `src/types/types.ts` and to the array in `webhooks.on([...])`.
 2. If only some of those events matter, add the condition to `webhookFilter`.
-3. Add its mood to `toMood` and its text to `toLabel`.
+3. Add its reaction to `toReaction` and its text to `toLabel`. If it starts or ends a state, make sure the recompute condition in the handler covers it and the state's query reads it.
 4. Tick the event in GitHub's webhook settings.
 
 ## Storing events

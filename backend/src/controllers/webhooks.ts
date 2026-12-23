@@ -1,16 +1,17 @@
 import { Webhooks, createNodeMiddleware } from '@octokit/webhooks'
 import { WEBHOOK_SECRET } from '../utils/config.js'
-import toMood from '../mood/mood.js'
-import toLabel from '../mood/label.js'
+import { toReaction } from '../mood/mood.js'
+import { toLabel } from '../mood/label.js'
 import { webhookFilter } from '../mood/filters.js'
 import { deleteInstallation, addRepos, removeRepos, createInstallation } from '../services/db/installations.js'
 import { AccountType, GitHubEvent, Installation, Repo } from '../types/types.js'
 import { addEvent } from '../services/db/events.js'
-import { getFollowers, setState } from '../services/db/follows.js'
+import { getFollowers } from '../services/db/follows.js'
+import { recomputeState } from '../services/catState.js'
 
 const webhooks = new Webhooks({ secret: WEBHOOK_SECRET })
 
-webhooks.on(['push', 'pull_request.opened' , 'pull_request.review_requested' , 'pull_request.closed', 'workflow_run.completed'], async (event) => {
+webhooks.on(['push', 'pull_request.opened' , 'pull_request.reopened', 'pull_request.review_requested', 'pull_request.review_request_removed', 'pull_request_review.submitted' , 'pull_request.closed', 'workflow_run.completed'], async (event) => {
     const payload = event.payload
 
     if (!payload.installation?.id) {
@@ -43,15 +44,19 @@ webhooks.on(['push', 'pull_request.opened' , 'pull_request.review_requested' , '
         return
     }
 
-    if (!webhookFilter(event)) return
-
     const followerIds = await getFollowers(repo.githubId)
+    const relevant = webhookFilter(event)
     for (const viewerId of followerIds) {
-        const mood = toMood(event, viewerId)
+        if (event.name === 'workflow_run' || event.name === 'pull_request' || event.name === 'pull_request_review') {
+            const res = await recomputeState(viewerId, repo.githubId)
+            if (res !== null) console.log(`State changed to ${res}, user ${viewerId}`)
+        }
+        if (!relevant) continue
+
+        const reaction = toReaction(event, viewerId)
         const label = toLabel(event, viewerId)
 
-        if (mood.state) await setState(mood.state, viewerId, repo.githubId)
-        if (mood.reaction) console.log(`${mood.reaction}, user ${viewerId}`)
+        if (reaction) console.log(`${reaction}, user ${viewerId}`)
         if (label) console.log(`${label}, user ${viewerId}`)
     }
 })

@@ -40,4 +40,4 @@ const toLabel = (event: EmitterWebhookEvent<GitEventName>, viewerId: number) => 
     }
 }
 
-export default toLabel
+export { toLabel }

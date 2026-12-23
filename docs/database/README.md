@@ -22,7 +22,7 @@ SCat stores its data in PostgreSQL. The schema is defined in [`schema.dbml`](sch
   IDs never change. Names are stored as data that can be refreshed.
 - **Repos come from webhooks:** `installation` and `installation_repositories`
   events create and remove repos. Users can only follow repos that are already installed.
-- **Events store raw facts:** conclusions from the event data are computed with pure functions (`toMood` and `toLabel`) in the code. The payload is kept in the database so past events can be re-derived or used by new features. Payloads differ per event type, so they're stored whole as JSON, using pre-parsed `jsonb` (binary JSON) rather than regular so it stays fast to query.
+- **Events store raw facts:** conclusions are computed in the code: reactions and labels with pure functions (`toReaction` and `toLabel`), lasting states with queries over the stored events (`isSick` and `hasPendingReview`). The payload is kept in the database so past events can be re-derived or used by new features. Payloads differ per event type, so they're stored whole as JSON, using pre-parsed `jsonb` (binary JSON) rather than regular so it stays fast to query.
 - **The actor isn't a foreign key:** whoever triggered the event isn't always a SCat user, so their GitHub ID and username are stored in the event itself.
 - **Duplicate-safe:** `delivery_id` is GitHub's unique ID per delivery, so a redelivered
   webhook can't create a second duplicate row.

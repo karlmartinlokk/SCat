@@ -1,4 +1,4 @@
-type GitEventName = 'push' | 'pull_request.opened' | 'pull_request.review_requested' | 'pull_request.closed' | 'workflow_run.completed'
+type GitEventName = 'push' | 'pull_request.opened' | 'pull_request.reopened' | 'pull_request.review_requested' | 'pull_request.review_request_removed' | 'pull_request_review.submitted' | 'pull_request.closed' | 'workflow_run.completed'
 
 interface GitHubTokens {
     access_token: string,
@@ -46,9 +46,5 @@ interface GitHubEvent {
 
 type CatState = 'neutral' | 'curious_request' | 'sick'
 type CatReaction = 'watch' | 'curious_generic' | 'celebrate'
-interface Mood {
-    state: CatState | null
-    reaction: CatReaction | null
-}
 
-export { GitEventName, GitHubTokens, GitHubUser, User, AccountType, Installation, Repo, GitHubEvent, CatState, CatReaction, Mood }
+export { GitEventName, GitHubTokens, GitHubUser, User, AccountType, Installation, Repo, GitHubEvent, CatState, CatReaction }
