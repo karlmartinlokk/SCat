@@ -29,8 +29,9 @@ The desktop version will also react to your own local work. Commits you haven't 
 
 1. GitHub sends a webhook to the backend for every event in a watched repo.
 2. The backend checks the request's HMAC-SHA256 signature, so it only trusts events that really came from GitHub ([details](backend/docs/webhooks.md)).
-3. Pure rule functions filter out events that don't matter (such as a successful CI run) and turn the rest into a cat state, for example a failed `workflow_run` becomes `sick`.
-4. The new state is pushed to the frontend over Server-Sent Events, and the cat plays the matching animation.
+3. Every event is stored. Then, for each follower of the repo, pure rule functions work out what the event means for that person: a one-time reaction (a teammate's push makes the cat watch) or a lasting state (your review is requested). The same event can mean different things to different people.
+4. Lasting states that depend on history, like `sick`, are worked out from the stored events, so the cat stays sick until every branch you broke is green again ([details](backend/docs/moods.md)).
+5. Reactions and state changes are pushed to the frontend over Server-Sent Events, and the cat plays the matching animation.
 
 The cat first runs in a floating browser window (Document Picture-in-Picture, Chrome/Edge). Later in v2 it becomes a transparent, always-on-top lightweight desktop app built with Tauri.
 
@@ -124,8 +125,8 @@ Setting up the webhook on GitHub, and what each response code means, are covered
 - [x] Mood rules (event → cat state) with tests
 - [x] GitHub login
 - [x] PostgreSQL schema and migrations
-- [ ] Storing users, sessions, events and followed repos
-- [ ] Per-user moods (your review, not your own pushes)
+- [x] Storing users, sessions, events and followed repos
+- [x] Per-user moods (your review, not your own pushes)
 - [ ] Live updates to the frontend over SSE
 - [ ] React dashboard and floating mini-mode cat (MVP target, January 2027)
 - [ ] Tauri desktop pet with local git states (spring 2027)
