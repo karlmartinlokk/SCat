@@ -42,11 +42,32 @@ const isSick = async (viewerId: number, repoGithubId: number): Promise<boolean> 
     return res.rows[0].sick
 }
 
-const hasPendingReview = async (_viewerId: number, _repoGithubId: number): Promise<boolean> => {
-    await pool.query(
-        ``
+const hasPendingReview = async (viewerId: number, repoGithubId: number): Promise<boolean> => {
+    const res = await pool.query<{ 'pending': boolean }>(
+        `SELECT EXISTS (
+        SELECT requested.type, requested.action FROM events requested
+        WHERE requested.type = 'pull_request' AND requested.action = 'review_requested' AND (
+            COALESCE(
+                (SELECT resolved.received_at FROM events resolved
+                WHERE (
+                    (resolved.type = 'pull_request' AND resolved.action = 'closed') 
+                    OR
+                    (resolved.type = 'pull_request_review' AND resolved.action = 'submitted' AND (resolved.payload->'review'->'user'->>'id')::bigint = $1)
+                    OR
+                    (resolved.type = 'pull_request' AND resolved.action = 'review_request_removed' AND (resolved.payload->'requested_reviewer'->>'id')::bigint = $1)
+                    ) AND 
+                    resolved.payload->'pull_request'->>'number' = requested.payload->'pull_request'->>'number'
+                    AND
+                    resolved.repo_github_id = $2
+                ORDER BY resolved.received_at DESC LIMIT 1),
+            '-infinity')
+        ) < requested.received_at
+        AND (requested.payload->'requested_reviewer'->>'id')::bigint = $1
+        AND requested.repo_github_id = $2
+        ) AS pending`,
+        [viewerId, repoGithubId]
     )
-    return false
+    return res.rows[0].pending
 }
 
 export { addEvent, isSick, hasPendingReview }
