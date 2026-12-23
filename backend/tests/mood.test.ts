@@ -1,5 +1,5 @@
 import { describe, test, expect } from "vitest";
-import { prioritizeState, toMood } from "../src/mood/mood.js";
+import { prioritizeState, toReaction } from "../src/mood/mood.js";
 import { EmitterWebhookEvent } from "@octokit/webhooks";
 import { GitEventName } from "../src/types/types.js";
 
@@ -15,11 +15,11 @@ describe('push event', () => {
             }
         } as EmitterWebhookEvent<GitEventName>
 
-        const res = toMood(mockEvent, VIEWER_ID)
-        expect(res).toEqual({ state: null, reaction: 'watch' })
+        const res = toReaction(mockEvent, VIEWER_ID)
+        expect(res).toBe('watch')
     })
 
-    test('returns no state or reaction on own push', () => {
+    test('returns no reaction on own push', () => {
         const mockEvent = {
             name: 'push',
             payload: {
@@ -27,8 +27,8 @@ describe('push event', () => {
             }
         } as EmitterWebhookEvent<GitEventName>
 
-        const res = toMood(mockEvent, VIEWER_ID)
-        expect(res).toEqual({ state: null, reaction: null })
+        const res = toReaction(mockEvent, VIEWER_ID)
+        expect(res).toBeNull()
     })
 })
 
@@ -42,11 +42,11 @@ describe('pull request event', () => {
             }
         } as EmitterWebhookEvent<GitEventName>
 
-        const res = toMood(mockEvent, VIEWER_ID)
-        expect(res).toEqual({ state: null, reaction: 'curious_generic' })
+        const res = toReaction(mockEvent, VIEWER_ID)
+        expect(res).toBe('curious_generic')
     })
 
-    test('returns no state or reaction on own PR opened', () => {
+    test('returns no reaction on own PR opened', () => {
         const mockEvent = {
             name: 'pull_request',
             payload: {
@@ -55,11 +55,11 @@ describe('pull request event', () => {
             }
         } as EmitterWebhookEvent<GitEventName>
 
-        const res = toMood(mockEvent, VIEWER_ID)
-        expect(res).toEqual({ state: null, reaction: null })
+        const res = toReaction(mockEvent, VIEWER_ID)
+        expect(res).toBeNull()
     })
 
-    test('returns "curious_request" state on PR review requested from viewer', () => {
+    test('returns no reaction on PR review requested from viewer (curious_request comes from recomputeState)', () => {
         const mockEvent = {
             name: 'pull_request',
             payload: {
@@ -69,8 +69,8 @@ describe('pull request event', () => {
             }
         } as EmitterWebhookEvent<GitEventName>
 
-        const res = toMood(mockEvent, VIEWER_ID)
-        expect(res).toEqual({ state: 'curious_request', reaction: null })
+        const res = toReaction(mockEvent, VIEWER_ID)
+        expect(res).toBeNull()
     })
 
     test('returns "curious_generic" reaction on PR review requested from someone else', () => {
@@ -83,8 +83,8 @@ describe('pull request event', () => {
             }
         } as EmitterWebhookEvent<GitEventName>
 
-        const res = toMood(mockEvent, VIEWER_ID)
-        expect(res).toEqual({ state: null, reaction: 'curious_generic' })
+        const res = toReaction(mockEvent, VIEWER_ID)
+        expect(res).toBe('curious_generic')
     })
 
     test('returns "curious_generic" reaction on PR review with team request or no review request at all', () => {
@@ -96,11 +96,11 @@ describe('pull request event', () => {
             }
         } as EmitterWebhookEvent<GitEventName>
 
-        const res = toMood(mockEvent, VIEWER_ID)
-        expect(res).toEqual({ state: null, reaction: 'curious_generic' })
+        const res = toReaction(mockEvent, VIEWER_ID)
+        expect(res).toBe('curious_generic')
     })
 
-    test('returns no state or reaction when viewer requested the review', () => {
+    test('returns no reaction when viewer requested the review', () => {
         const mockEvent = {
             name: 'pull_request',
             payload: {
@@ -110,8 +110,8 @@ describe('pull request event', () => {
             }
         } as EmitterWebhookEvent<GitEventName>
 
-        const res = toMood(mockEvent, VIEWER_ID)
-        expect(res).toEqual({ state: null, reaction: null })
+        const res = toReaction(mockEvent, VIEWER_ID)
+        expect(res).toBeNull()
     })
 
     test('returns "celebrate" reaction on PR merged, also for viewers who are not the author', () => {
@@ -123,13 +123,13 @@ describe('pull request event', () => {
             }
         } as EmitterWebhookEvent<GitEventName>
 
-        const res = toMood(mockEvent, VIEWER_ID)
-        expect(res).toEqual({ state: null, reaction: 'celebrate' })
+        const res = toReaction(mockEvent, VIEWER_ID)
+        expect(res).toBe('celebrate')
     })
 })
 
 describe('CI fail event', () => {
-    test('returns no state or reaction when viewer started the workflow run (sick comes from recomputeState)', () => {
+    test('returns no reaction when viewer started the workflow run (sick comes from recomputeState)', () => {
         const mockEvent = {
             name: 'workflow_run',
             payload: {
@@ -138,11 +138,11 @@ describe('CI fail event', () => {
             }
         } as EmitterWebhookEvent<GitEventName>
 
-        const res = toMood(mockEvent, VIEWER_ID)
-        expect(res).toEqual({ state: null, reaction: null })
+        const res = toReaction(mockEvent, VIEWER_ID)
+        expect(res).toBeNull()
     })
 
-    test('returns no state or reaction when someone else started the workflow run', () => {
+    test('returns no reaction when someone else started the workflow run', () => {
         const mockEvent = {
             name: 'workflow_run',
             payload: {
@@ -151,8 +151,8 @@ describe('CI fail event', () => {
             }
         } as EmitterWebhookEvent<GitEventName>
 
-        const res = toMood(mockEvent, VIEWER_ID)
-        expect(res).toEqual({ state: null, reaction: null })
+        const res = toReaction(mockEvent, VIEWER_ID)
+        expect(res).toBeNull()
     })
 })
 
