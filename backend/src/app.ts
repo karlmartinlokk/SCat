@@ -6,6 +6,7 @@ import healthRouter from './controllers/health.js'
 import { webhooksMiddleware } from './controllers/webhooks.js'
 import authRouter from './controllers/auth.js'
 import { pool } from './utils/db.js'
+import sseRouter from './controllers/sse.js'
 
 
 const app = express()
@@ -30,5 +31,6 @@ app.use(session({
 
 app.use('/health', healthRouter)
 app.use('/auth', authRouter)
+app.use('/stream', sseRouter)
 
 export default app
