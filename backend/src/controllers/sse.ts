@@ -1,27 +1,24 @@
 import { Router } from "express";
+import { connectClient, disconnectClient } from "../services/sse.js";
 
 const sseRouter = Router()
 
-const clients = new Set()
 sseRouter.get('/', (req, res) => {
+    const userId = req.session.user?.githubId
+    if (!userId) return res.status(401).send('No user ID found')
+
     res.writeHead(200, {
         'Content-Type': 'text/event-stream',
         'Cache-Control': 'no-cache',
         'Connection': 'keep-alive',
     })
-    res.write(':connected\n\n');
-    const interval = setInterval(() => {
-        res.write(`data: ${new Date().toISOString()}\n\n`)
-        console.log('data written')
-    }, 1000)
 
-    clients.add(res)
-    console.log(`Client connected. Total clients: ${clients.size}`)
+    let count = connectClient(userId, res)
+    console.log(`Client connected. Total clients ${count} for user ${userId}`)
 
     req.on('close', () => {
-        clearInterval(interval)
-        clients.delete(res);
-        console.log(`Client disconnected. Total clients: ${clients.size}`);
+        count = disconnectClient(userId, res)
+        console.log(`Client disconnected. Total clients ${count} for user ${userId}`);
     })
 })
 
