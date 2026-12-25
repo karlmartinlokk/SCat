@@ -20,14 +20,22 @@ const disconnectClient = (userId: number, client: Response) => {
 
     if (!userClients) return 0
 
-    if (userClients.size === 0) connectedUsers.delete(userId)
     userClients.delete(client)
+    if (userClients.size === 0) connectedUsers.delete(userId)
 
     return userClients.size
 }
 
-const sendToUser = (_message: unknown) => {
-    
+const sendToUser = (userId: number, event: string, payload: unknown) => {
+    const userClients = connectedUsers.get(userId)
+
+    if (!userClients) return
+
+    const message = `event: ${event}\ndata: ${JSON.stringify(payload)}\n\n`
+
+    for (const client of userClients) {
+        client.write(message)
+    }
 }
 
 export {connectClient, disconnectClient, sendToUser}

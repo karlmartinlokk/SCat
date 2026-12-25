@@ -8,6 +8,7 @@ import { AccountType, GitHubEvent, Installation, Repo } from '../types/types.js'
 import { addEvent } from '../services/db/events.js'
 import { getFollowers } from '../services/db/follows.js'
 import { recomputeState } from '../services/catState.js'
+import { sendToUser } from '../services/sse.js'
 
 const webhooks = new Webhooks({ secret: WEBHOOK_SECRET })
 
@@ -48,13 +49,28 @@ webhooks.on(['push', 'pull_request.opened' , 'pull_request.reopened', 'pull_requ
     const relevant = webhookFilter(event)
     for (const viewerId of followerIds) {
         if (event.name === 'workflow_run' || event.name === 'pull_request' || event.name === 'pull_request_review') {
-            const res = await recomputeState(viewerId, repo.githubId)
-            if (res !== null) console.log(`State changed to ${res}, user ${viewerId}`)
+            const state = await recomputeState(viewerId, repo.githubId)
+            if (state !== null) {
+                const ssePayload = {
+                    repoGithubId: repo.githubId,
+                    state,
+                    receivedAt: new Date()
+                }
+                sendToUser(viewerId, 'state', ssePayload)
+                console.log(`State changed to ${state}, user ${viewerId}`)
+            }
         }
         if (!relevant) continue
 
         const reaction = toReaction(event, viewerId)
         const label = toLabel(event, viewerId)
+        const ssePayload = {
+            repoGithubId: repo.githubId,
+            reaction: reaction ?? null,
+            label: label ?? null,
+            receivedAt: new Date()
+        }
+        if (reaction || label) sendToUser(viewerId, 'reaction', ssePayload)
 
         if (reaction) console.log(`${reaction}, user ${viewerId}`)
         if (label) console.log(`${label}, user ${viewerId}`)
