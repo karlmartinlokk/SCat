@@ -38,4 +38,12 @@ const sendToUser = (userId: number, event: string, payload: unknown) => {
     }
 }
 
-export {connectClient, disconnectClient, sendToUser}
+const heartbeat = (client: Response, delay: number) => {
+    const id = setInterval(() => {
+        client.write(":heartbeat\n\n")
+    }, delay)
+
+    return id
+}
+
+export {connectClient, disconnectClient, sendToUser, heartbeat}

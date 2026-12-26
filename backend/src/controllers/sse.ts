@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { connectClient, disconnectClient } from "../services/sse.js";
+import { connectClient, disconnectClient, heartbeat } from "../services/sse.js";
 
 const sseRouter = Router()
 
@@ -14,10 +14,12 @@ sseRouter.get('/', (req, res) => {
     })
 
     let count = connectClient(userId, res)
+    const heartbeatId = heartbeat(res, 25000)
     console.log(`Client connected. Total clients ${count} for user ${userId}`)
 
     req.on('close', () => {
         count = disconnectClient(userId, res)
+        clearInterval(heartbeatId)
         console.log(`Client disconnected. Total clients ${count} for user ${userId}`);
     })
 })
