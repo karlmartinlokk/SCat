@@ -39,8 +39,8 @@ webhooks.on(['push', 'pull_request.opened' , 'pull_request.reopened', 'pull_requ
         fullName: payload.repository.full_name,
     }
 
-    const isNew: boolean = await addEvent(newEvent, repo, payload.installation.id)
-    if (!isNew) {
+    const receivedAt = await addEvent(newEvent, repo, payload.installation.id)
+    if (!receivedAt) { // redeliveries don't return timestamp
         console.log(`Redelivery of event '${event.id}'`)
         return
     }
@@ -60,7 +60,7 @@ webhooks.on(['push', 'pull_request.opened' , 'pull_request.reopened', 'pull_requ
                     repoGithubId: repo.githubId,
                     state,
                     label: stateLabel,
-                    receivedAt: new Date()
+                    receivedAt
                 }
                 sendToUser(viewerId, 'state', ssePayload)
                 console.log(`State changed to ${state}, user ${viewerId}`)
@@ -73,7 +73,7 @@ webhooks.on(['push', 'pull_request.opened' , 'pull_request.reopened', 'pull_requ
             repoGithubId: repo.githubId,
             reaction: reaction ?? null,
             label,
-            receivedAt: new Date()
+            receivedAt
         }
         if (reaction || label) {
             sendToUser(viewerId, 'reaction', ssePayload)
