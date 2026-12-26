@@ -48,12 +48,18 @@ webhooks.on(['push', 'pull_request.opened' , 'pull_request.reopened', 'pull_requ
     const followerIds = await getFollowers(repo.githubId)
     const relevant = webhookFilter(event)
     for (const viewerId of followerIds) {
+        let label = toLabel(event, viewerId)
+
         if (event.name === 'workflow_run' || event.name === 'pull_request' || event.name === 'pull_request_review') {
             const state = await recomputeState(viewerId, repo.githubId)
             if (state !== null) {
+                const stateLabel = state === 'neutral' ? null : label
+                if (stateLabel) label = null // if state gets a label, then reaction shouldnt get a duplicate
+
                 const ssePayload = {
                     repoGithubId: repo.githubId,
                     state,
+                    label: stateLabel,
                     receivedAt: new Date()
                 }
                 sendToUser(viewerId, 'state', ssePayload)
@@ -63,17 +69,17 @@ webhooks.on(['push', 'pull_request.opened' , 'pull_request.reopened', 'pull_requ
         if (!relevant) continue
 
         const reaction = toReaction(event, viewerId)
-        const label = toLabel(event, viewerId)
         const ssePayload = {
             repoGithubId: repo.githubId,
             reaction: reaction ?? null,
-            label: label ?? null,
+            label,
             receivedAt: new Date()
         }
-        if (reaction || label) sendToUser(viewerId, 'reaction', ssePayload)
-
-        if (reaction) console.log(`${reaction}, user ${viewerId}`)
-        if (label) console.log(`${label}, user ${viewerId}`)
+        if (reaction || label) {
+            sendToUser(viewerId, 'reaction', ssePayload)
+            if (reaction) console.log(`${reaction} for user ${viewerId}`)
+            if (label) console.log(`${label} for user ${viewerId}`)
+        }
     }
 })
 
