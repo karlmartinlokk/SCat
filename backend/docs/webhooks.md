@@ -47,16 +47,16 @@ All handled events share one `webhooks.on([...])` handler in `src/controllers/we
 2. All repo followers are looked up from the database (`getFollowers`).
 3. `webhookFilter` decides once whether the event matters, and the result is kept as `relevant`.
 4. For each follower, the *viewer*:
-    - **On a `workflow_run`, `pull_request` or `pull_request_review`,** `recomputeState` works out the follower's lasting state from the stored events and saves it to their `follows` row (see [When a state ends](moods.md#when-a-state-ends)). This runs before the filter takes effect, because the filter drops events that end states: a successful run ends `sick`, and a PR closed without merging ends `curious_request`.
+    - **`toLabel(event, viewerId)`** returns the text shown to that user, or `null`. It runs first, because both the state and the reaction may need it.
+    - **On a `workflow_run`, `pull_request` or `pull_request_review`,** `recomputeState` works out the follower's lasting state from the stored events and saves it to their `follows` row, together with its label and `received_at` (see [When a state ends](moods.md#when-a-state-ends)). If the state changed, a `state` message is sent over SSE, and a label it took isn't repeated by the reaction. This runs before the filter takes effect, because the filter drops events that end states: a successful run ends `sick`, and a PR closed without merging ends `curious_request`.
     - **If the event isn't `relevant`,** the loop moves on to the next follower.
-    - **`toReaction(event, viewerId)`** returns the one-shot reaction, or `null`.
-    - **`toLabel(event, viewerId)`** returns the text shown to that user.
+    - **`toReaction(event, viewerId)`** returns the one-shot reaction, or `null`. If there is a reaction or a label left, a `reaction` message is sent over SSE.
 
 What each event means for each viewer (states, reactions, priority, and when a state ends) is described in [moods.md](moods.md).
 
 `toReaction` relies on the filter having run first. For example, it returns `celebrate` for any closed PR, because unmerged ones never reach it.
 
-Reactions and labels are currently only logged to the console; they will be sent to each user's browser over SSE.
+States, reactions and labels are sent to each user's open browser tabs over SSE. The message formats and the label rules are described in [sse.md](sse.md).
 
 | Trigger | Event | Condition in `webhookFilter` |
 |---|---|---|
@@ -82,7 +82,7 @@ Every handled event is stored in the `events` table before `webhookFilter` runs.
 
 `addEvent` in `src/services/db/events.ts` does two queries:
 1. **Upserts the event's repo.** `events.repo_github_id` is a foreign key to `repos`. The repo normally already exists from the installation events, so this usually changes nothing. It covers a missed `installation_repositories` delivery and keeps `full_name` current after a rename.
-2. **Inserts the event with `ON CONFLICT (delivery_id) DO NOTHING`.** `delivery_id` is the `X-GitHub-Delivery` header, which stays the same when a delivery is resent. `addEvent` returns `true` for a new event and `false` for a duplicate, and on `false` the handler stops, so a redelivery never triggers the cat twice.
+2. **Inserts the event with `ON CONFLICT (delivery_id) DO NOTHING`.** `delivery_id` is the `X-GitHub-Delivery` header, which stays the same when a delivery is resent. The insert ends with `RETURNING received_at`. A duplicate inserts nothing and so returns no row, which makes `addEvent` return the new event's `received_at` or `null` for a duplicate. On `null` the handler stops, so a redelivery never triggers the cat twice. The returned time is used as `receivedAt` in the SSE messages.
 
 Events whose payload has no `installation` field are logged and skipped. Only the GitHub App's webhook includes it, so this happens if a plain repository webhook is still active.
 

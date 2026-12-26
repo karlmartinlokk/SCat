@@ -127,7 +127,7 @@ Setting up the webhook on GitHub, and what each response code means, are covered
 - [x] PostgreSQL schema and migrations
 - [x] Storing users, sessions, events and followed repos
 - [x] Per-user moods (your review, not your own pushes)
-- [ ] Live updates to the frontend over SSE
+- [x] Live updates to the frontend over SSE
 - [ ] React dashboard and floating mini-mode cat (MVP target, January 2027)
 - [ ] Tauri desktop pet with local git states (spring 2027)
 

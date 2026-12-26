@@ -35,6 +35,8 @@ Table follows {
   user_github_id bigint
   repo_github_id bigint
   mood moods [not null, default: 'neutral']
+  mood_label text // label of the event that started the mood; null for neutral
+  mood_received_at timestamptz // received_at of the event that started the mood
 
   indexes {
     (user_github_id, repo_github_id) [pk]
