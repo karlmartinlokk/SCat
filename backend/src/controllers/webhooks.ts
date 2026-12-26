@@ -51,11 +51,10 @@ webhooks.on(['push', 'pull_request.opened' , 'pull_request.reopened', 'pull_requ
         let label = toLabel(event, viewerId)
 
         if (event.name === 'workflow_run' || event.name === 'pull_request' || event.name === 'pull_request_review') {
-            const state = await recomputeState(viewerId, repo.githubId)
-            if (state !== null) {
-                const stateLabel = state === 'neutral' ? null : label
-                if (stateLabel) label = null // if state gets a label, then reaction shouldnt get a duplicate
+            const { state, stateLabel } = await recomputeState(viewerId, repo.githubId, label, receivedAt)
+            if (stateLabel) label = null // if state has label, use it up, so reaction doesnt send duplicate
 
+            if (state !== null) {
                 const ssePayload = {
                     repoGithubId: repo.githubId,
                     state,

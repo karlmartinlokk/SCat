@@ -17,7 +17,6 @@ const connectClient = (userId: number, client: Response) => {
 
 const disconnectClient = (userId: number, client: Response) => {
     const userClients = connectedUsers.get(userId)
-
     if (!userClients) return 0
 
     userClients.delete(client)
@@ -26,15 +25,16 @@ const disconnectClient = (userId: number, client: Response) => {
     return userClients.size
 }
 
+const sendToClient = (client: Response, event: string, payload: unknown) => {
+    client.write(`event: ${event}\ndata: ${JSON.stringify(payload)}\n\n`)
+}
+
 const sendToUser = (userId: number, event: string, payload: unknown) => {
     const userClients = connectedUsers.get(userId)
-
     if (!userClients) return
 
-    const message = `event: ${event}\ndata: ${JSON.stringify(payload)}\n\n`
-
     for (const client of userClients) {
-        client.write(message)
+        sendToClient(client, event, payload)
     }
 }
 
@@ -46,4 +46,4 @@ const heartbeat = (client: Response, delay: number) => {
     return id
 }
 
-export {connectClient, disconnectClient, sendToUser, heartbeat}
+export {connectClient, disconnectClient, sendToClient, sendToUser, heartbeat}
