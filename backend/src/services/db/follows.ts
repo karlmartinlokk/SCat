@@ -11,15 +11,30 @@ const getFollowers = async (repoGithubId: number): Promise<number[]> => {
     return userIds
 }
 
-const setState = async (mood: CatState, userGithubId: number, repoGithubId: number) => {
+const setState = async (mood: CatState, moodLabel: string | null, moodReceivedAt: Date, userGithubId: number, repoGithubId: number) => {
     const res = await pool.query(
-        `UPDATE follows SET mood = $1
-        WHERE user_github_id = $2
-        AND repo_github_id = $3
+        `UPDATE follows SET mood = $1, mood_label = $2, mood_received_at = $3
+        WHERE user_github_id = $4
+        AND repo_github_id = $5
         AND mood != $1;`,
-        [mood, userGithubId, repoGithubId]
+        [mood, moodLabel, moodReceivedAt, userGithubId, repoGithubId]
     )
     return res.rowCount === 1
 }
 
-export { getFollowers, setState }
+const getCurrentStates = async (userGithubId: number) => {
+    const res = await pool.query<{ repo_github_id: string, mood: CatState, mood_label: string | null, mood_received_at: Date | null }>(
+        `SELECT repo_github_id, mood, mood_label, mood_received_at FROM follows
+        WHERE user_github_id = $1`,
+        [userGithubId]
+    )
+    const currentStates = res.rows.map(row => ({
+        repoGithubId: Number(row.repo_github_id),
+        mood: row.mood,
+        moodLabel: row.mood_label,
+        moodReceivedAt: row.mood_received_at
+    }))
+    return currentStates
+}
+
+export { getFollowers, setState, getCurrentStates }

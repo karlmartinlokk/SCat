@@ -38,6 +38,8 @@ const toLabel = (event: EmitterWebhookEvent<GitEventName>, viewerId: number) => 
             return `CI fail on ${payload.workflow_run.name} at ${payload.workflow_run.head_branch} in ${payload.repository.name}`
         }
     }
+
+    return null
 }
 
 export { toLabel }

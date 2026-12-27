@@ -8,6 +8,7 @@ import { AccountType, GitHubEvent, Installation, Repo } from '../types/types.js'
 import { addEvent } from '../services/db/events.js'
 import { getFollowers } from '../services/db/follows.js'
 import { recomputeState } from '../services/catState.js'
+import { sendToUser } from '../services/sse.js'
 
 const webhooks = new Webhooks({ secret: WEBHOOK_SECRET })
 
@@ -38,8 +39,8 @@ webhooks.on(['push', 'pull_request.opened' , 'pull_request.reopened', 'pull_requ
         fullName: payload.repository.full_name,
     }
 
-    const isNew: boolean = await addEvent(newEvent, repo, payload.installation.id)
-    if (!isNew) {
+    const receivedAt = await addEvent(newEvent, repo, payload.installation.id)
+    if (!receivedAt) { // redeliveries don't return timestamp
         console.log(`Redelivery of event '${event.id}'`)
         return
     }
@@ -47,17 +48,37 @@ webhooks.on(['push', 'pull_request.opened' , 'pull_request.reopened', 'pull_requ
     const followerIds = await getFollowers(repo.githubId)
     const relevant = webhookFilter(event)
     for (const viewerId of followerIds) {
+        let label = toLabel(event, viewerId)
+
         if (event.name === 'workflow_run' || event.name === 'pull_request' || event.name === 'pull_request_review') {
-            const res = await recomputeState(viewerId, repo.githubId)
-            if (res !== null) console.log(`State changed to ${res}, user ${viewerId}`)
+            const { state, stateLabel } = await recomputeState(viewerId, repo.githubId, label, receivedAt)
+            if (stateLabel) label = null // if state has label, use it up, so reaction doesnt send duplicate
+
+            if (state !== null) {
+                const ssePayload = {
+                    repoGithubId: repo.githubId,
+                    state,
+                    label: stateLabel,
+                    receivedAt
+                }
+                sendToUser(viewerId, 'state', ssePayload)
+                console.log(`State changed to ${state}, user ${viewerId}`)
+            }
         }
         if (!relevant) continue
 
         const reaction = toReaction(event, viewerId)
-        const label = toLabel(event, viewerId)
-
-        if (reaction) console.log(`${reaction}, user ${viewerId}`)
-        if (label) console.log(`${label}, user ${viewerId}`)
+        const ssePayload = {
+            repoGithubId: repo.githubId,
+            reaction: reaction ?? null,
+            label,
+            receivedAt
+        }
+        if (reaction || label) {
+            sendToUser(viewerId, 'reaction', ssePayload)
+            if (reaction) console.log(`${reaction} for user ${viewerId}`)
+            if (label) console.log(`${label} for user ${viewerId}`)
+        }
     }
 })
 

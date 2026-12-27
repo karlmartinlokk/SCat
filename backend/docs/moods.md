@@ -16,7 +16,7 @@ The two kinds of mood are typed separately in `src/types/types.ts`, so a reactio
 
 The two are worked out in different places:
 - **Reactions** come from `toReaction(event, viewerId)` in `src/mood/mood.ts`, a pure function of the event. It returns a `CatReaction` or `null`. `null` means no reaction for that viewer, though they may still get a label from `toLabel`.
-- **States** come from `recomputeState(viewerId, repoGithubId)` in `src/services/catState.ts`, which queries the stored events (see [When a state ends](#when-a-state-ends)). `toReaction` never returns a state.
+- **States** come from `recomputeState(viewerId, repoGithubId, label, receivedAt)` in `src/services/catState.ts`, which queries the stored events (see [When a state ends](#when-a-state-ends)). `toReaction` never returns a state.
 
 ## Event → mood
 
@@ -42,7 +42,7 @@ A state with several causes stays until every cause is fixed. Failing on two bra
 
 States are worked out from the stored events rather than switched on or off by a single event. On a relevant event, the server asks each follower's questions again ("is this user still sick?", "do they still have a pending review?") and stores the result of `prioritizeState`. That is why one fixed branch doesn't cure a second broken one, and why a fixed failure doesn't hide a pending review.
 
-On every `workflow_run`, `pull_request` and `pull_request_review` event, the webhook handler calls `recomputeState(viewerId, repoGithubId)` for each follower. It asks `isSick` and `hasPendingReview`, picks the state with `prioritizeState`, and saves it with `setState`. `setState` only touches the row when the value actually differs, so `recomputeState` returns the new state when it changed and `null` when it didn't. The recompute runs before `webhookFilter` takes effect, because the filter drops events that end states, such as successful runs and PRs closed without merging.
+On every `workflow_run`, `pull_request` and `pull_request_review` event, the webhook handler calls `recomputeState(viewerId, repoGithubId, label, receivedAt)` for each follower. It asks `isSick` and `hasPendingReview`, picks the state with `prioritizeState`, and saves it with `setState`, together with the event's label (`null` for `neutral`, which never carries one) and `received_at`. `setState` only touches the row when the state actually differs, so the stored label and time stay those of the event that started the state. `recomputeState` returns `{ state, stateLabel }` when the state changed and `{ state: null, stateLabel: null }` when it didn't. The webhook handler sends a change to the browser; see [sse.md](sse.md). The recompute runs before `webhookFilter` takes effect, because the filter drops events that end states, such as successful runs and PRs closed without merging.
 
 ### `sick`
 
