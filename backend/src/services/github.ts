@@ -1,4 +1,4 @@
-import { GitHubUser, User, type GitHubTokens } from "../types/types.js"
+import { GitHubUser, GitHubUserInstallations, Installation, User, type GitHubTokens } from "../types/types.js"
 import { GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET } from "../utils/config.js"
 
 const exchangeCode = async ( code: string ) => {
@@ -26,6 +26,22 @@ const getUser = async (accessToken: string): Promise<User> => {
     return { githubId: id, login, avatarUrl: avatar_url, htmlUrl: html_url }
 }
 
+const getUserInstallations = async (accessToken: string): Promise<Installation[]> => {
+    const res = await fetch('https://api.github.com/user/installations', {
+        method: 'GET',
+        headers: { 'Authorization': `Bearer ${accessToken}`, Accept: 'application/vnd.github+json' },
+    })
+    if (!res.ok) throw new Error("Error fetching user installations from GitHub")
+
+    const data = (await res.json()) as GitHubUserInstallations
+    const userInstallations: Installation[] = data.installations.map(install => ({
+        githubId: install.id,
+        accountName: install.account.login,
+        accountType: install.account.type
+    }))
+    return userInstallations
+}
+
 //TODO refresh token api endpoint
 
-export { exchangeCode, getUser }
+export { exchangeCode, getUser, getUserInstallations }

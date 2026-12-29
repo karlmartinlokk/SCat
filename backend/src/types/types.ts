@@ -24,6 +24,16 @@ interface User {
 
 type AccountType = 'User' | 'Organization'
 
+interface GitHubUserInstallations {
+    installations: {
+        id: number,
+        account: {
+            login: string,
+            type: AccountType
+        }
+    }[]
+}
+
 interface Installation {
     githubId: number
     accountName: string
@@ -47,4 +57,4 @@ interface GitHubEvent {
 type CatState = 'neutral' | 'curious_request' | 'sick'
 type CatReaction = 'watch' | 'curious_generic' | 'celebrate'
 
-export { GitEventName, GitHubTokens, GitHubUser, User, AccountType, Installation, Repo, GitHubEvent, CatState, CatReaction }
+export { GitEventName, GitHubTokens, GitHubUser, User, AccountType, GitHubUserInstallations, Installation, Repo, GitHubEvent, CatState, CatReaction }
