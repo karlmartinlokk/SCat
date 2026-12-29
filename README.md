@@ -119,6 +119,7 @@ Setting up the webhook on GitHub, and what each response code means, are covered
 
 ## Roadmap
 
+v1
 - [x] TypeScript backend with health check
 - [x] Webhook endpoint with signature verification
 - [x] Sprite set and export pipeline
@@ -128,8 +129,13 @@ Setting up the webhook on GitHub, and what each response code means, are covered
 - [x] Storing users, sessions, events and followed repos
 - [x] Per-user moods (your review, not your own pushes)
 - [x] Live updates to the frontend over SSE
-- [ ] React dashboard and floating mini-mode cat (MVP target, January 2027)
-- [ ] Tauri desktop pet with local git states (spring 2027)
+- [ ] React dashboard and repo selection screen
+- [ ] Floating Picture-in-Picture mode (MVP target, January 2027)
+
+v2 (spring 2027)
+- [ ] Tauri desktop pet with local git states
+- [ ] More cat customizations and animations
+- [ ] Passive on-screen wandering and playing
 
 ## Credits
 
