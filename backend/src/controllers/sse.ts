@@ -5,8 +5,7 @@ import { getCurrentStates } from "../services/db/follows.js";
 const sseRouter = Router()
 
 sseRouter.get('/', async (req, res) => {
-    const userId = req.session.user?.githubId
-    if (!userId) return res.status(401).send('No user ID found')
+    const userId = req.session.user!.githubId // handled by requireUser
 
     const currentStates = await getCurrentStates(userId)
 
