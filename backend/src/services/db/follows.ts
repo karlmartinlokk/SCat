@@ -26,7 +26,7 @@ const getCurrentStates = async (userGithubId: number) => {
     const res = await pool.query<{ repo_github_id: string, full_name: string, mood: CatState, mood_label: string | null, mood_received_at: Date | null }>(
         `SELECT repo_github_id, full_name, mood, mood_label, mood_received_at FROM follows
         JOIN repos ON repo_github_id = github_id
-        WHERE user_github_id = $1`,
+        WHERE user_github_id = $1;`,
         [userGithubId]
     )
     const currentStates = res.rows.map(row => ({
@@ -39,4 +39,13 @@ const getCurrentStates = async (userGithubId: number) => {
     return currentStates
 }
 
-export { getFollowers, setState, getCurrentStates }
+const unfollowRepo = async (userGithubId: number, repoGithubId: number) => {
+    await pool.query(
+        `DELETE FROM follows
+        WHERE user_github_id = $1
+        AND repo_github_id = $2`,
+        [userGithubId, repoGithubId]
+    )
+}
+
+export { getFollowers, setState, getCurrentStates, unfollowRepo }
