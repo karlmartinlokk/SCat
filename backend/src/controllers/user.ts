@@ -1,7 +1,17 @@
 import { Router } from 'express'
 import { getCurrentStates, unfollowRepo } from '../services/db/follows.js'
+import { getUserRepos } from '../services/github.js'
+import requireToken from '../middleware/requireToken.js'
 
 const userRouter = Router()
+
+userRouter.get('/repos', requireToken, async (req, res) => {
+    const accessToken = req.session.tokens!.accessToken
+
+    const repos = await getUserRepos(accessToken)
+
+    return res.json(repos)
+})
 
 userRouter.get('/follows', async (req, res) => {
     const userId = req.session.user!.githubId // handled by requireUser

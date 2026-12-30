@@ -15,15 +15,6 @@ interface GitHubUser {
     html_url: string,
 }
 
-interface User {
-    githubId: number
-    login: string
-    avatarUrl: string
-    htmlUrl: string
-}
-
-type AccountType = 'User' | 'Organization'
-
 interface GitHubUserInstallations {
     installations: {
         id: number,
@@ -33,6 +24,31 @@ interface GitHubUserInstallations {
         }
     }[]
 }
+
+interface GitHubInstallationRepos {
+    repositories: {
+        id: number
+        full_name: string
+    }[]
+}
+
+interface GitHubEvent {
+    deliveryId: string
+    type: string
+    action: string | null
+    actorGithubId: number
+    actorUsername: string
+    payload: object
+}
+
+interface User {
+    githubId: number
+    login: string
+    avatarUrl: string
+    htmlUrl: string
+}
+
+type AccountType = 'User' | 'Organization'
 
 interface Installation {
     githubId: number
@@ -45,16 +61,15 @@ interface Repo {
     fullName: string
 }
 
-interface GitHubEvent {
-    deliveryId: string
-    type: string
-    action: string | null
-    actorGithubId: number
-    actorUsername: string
-    payload: object
+interface InstallationRepos {
+    installation: Installation
+    repos: Repo[]
 }
 
 type CatState = 'neutral' | 'curious_request' | 'sick'
 type CatReaction = 'watch' | 'curious_generic' | 'celebrate'
 
-export { GitEventName, GitHubTokens, GitHubUser, User, AccountType, GitHubUserInstallations, Installation, Repo, GitHubEvent, CatState, CatReaction }
+export { 
+        GitEventName, GitHubTokens, GitHubUser, GitHubUserInstallations, GitHubInstallationRepos, GitHubEvent, User, AccountType, 
+        Installation, Repo, InstallationRepos, CatState, CatReaction
+    }
