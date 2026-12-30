@@ -27,7 +27,7 @@ const getUser = async (accessToken: string): Promise<User> => {
 }
 
 const getUserInstallations = async (accessToken: string): Promise<Installation[]> => {
-    const res = await fetch('https://api.github.com/user/installations', {
+    const res = await fetch('https://api.github.com/user/installations?per_page=100', {
         method: 'GET',
         headers: { 'Authorization': `Bearer ${accessToken}`, Accept: 'application/vnd.github+json' },
     })
@@ -43,14 +43,27 @@ const getUserInstallations = async (accessToken: string): Promise<Installation[]
 }
 
 const getInstallationRepos = async (accessToken: string, installationId: number): Promise<Repo[]> => {
-    const res = await fetch(`https://api.github.com/user/installations/${installationId}/repositories`, {
-        method: 'GET',
-        headers: { 'Authorization': `Bearer ${accessToken}`, Accept: 'application/vnd.github+json' },
-    })
-    if (!res.ok) throw new Error("Error fetching user repos from GitHub")
+    const allRepos = []
+    const perPage = 100
+    let page = 1
 
-    const data = (await res.json()) as GitHubInstallationRepos
-    const installationRepos: Repo[] = data.repositories.map(repo => ({
+    while (true) {
+        const res = await fetch(`https://api.github.com/user/installations/${installationId}/repositories?per_page=${perPage}&page=${page}`, {
+            method: 'GET',
+            headers: { 'Authorization': `Bearer ${accessToken}`, Accept: 'application/vnd.github+json' },
+        })
+        if (!res.ok) throw new Error("Error fetching user repos from GitHub")
+
+        const data = (await res.json()) as GitHubInstallationRepos
+        const repos = data.repositories
+        allRepos.push(...repos)
+
+        if (repos.length < perPage) break // last page
+
+        page++
+    }
+
+    const installationRepos: Repo[] = allRepos.map(repo => ({
         githubId: repo.id,
         fullName: repo.full_name
     }))
