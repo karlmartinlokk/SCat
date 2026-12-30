@@ -1,7 +1,9 @@
 import { Router } from 'express'
-import { getCurrentStates, unfollowRepo } from '../services/db/follows.js'
+import { followRepo, getCurrentStates, unfollowRepo } from '../services/db/follows.js'
 import { getUserRepos } from '../services/github.js'
 import requireToken from '../middleware/requireToken.js'
+import { createInstallation } from '../services/db/installations.js'
+import { recomputeState } from '../services/catState.js'
 
 const userRouter = Router()
 
@@ -21,10 +23,32 @@ userRouter.get('/follows', async (req, res) => {
     return res.json(follows)
 })
 
+userRouter.put('/follows/:id', requireToken, async (req, res) => {
+    const userId = req.session.user!.githubId // handled by requireUser
+    const accessToken = req.session.tokens!.accessToken
+
+    const repoId = Number(req.params.id)
+    if (!Number.isSafeInteger(repoId)) return res.sendStatus(400)
+
+    const installationRepos = await getUserRepos(accessToken)
+    const installationWithRepo = installationRepos.find(install => install.repos.some((repo) => repo.githubId === repoId))
+    if (!installationWithRepo) return res.sendStatus(403)
+
+    const repo = installationWithRepo.repos.find(repo => repo.githubId === repoId)
+    await createInstallation(installationWithRepo.installation, [repo!])
+
+    await followRepo(userId, repoId)
+
+    await recomputeState(userId, repoId, null, null)
+    const currentState = (await getCurrentStates(userId)).find(state => state.repoGithubId === repoId)
+
+    return res.json(currentState)
+})
+
 userRouter.delete('/follows/:id', async (req, res) => {
     const userId = req.session.user!.githubId // handled by requireUser
-    const repoId = Number(req.params.id)
 
+    const repoId = Number(req.params.id)
     if (!Number.isSafeInteger(repoId)) return res.sendStatus(400)
 
     await unfollowRepo(userId, repoId)

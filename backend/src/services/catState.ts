@@ -3,7 +3,7 @@ import { CatState } from "../types/types.js"
 import { hasPendingReview, isSick } from "./db/events.js"
 import { setState } from "./db/follows.js"
 
-const recomputeState = async (viewerId: number, repoGithubId: number, label: string | null, receivedAt: Date): Promise<{ state: CatState | null, stateLabel: string | null}> => {
+const recomputeState = async (viewerId: number, repoGithubId: number, label: string | null, receivedAt: Date | null): Promise<{ state: CatState | null, stateLabel: string | null}> => {
     const sick = await isSick(viewerId, repoGithubId) 
     const pendingReview = await hasPendingReview(viewerId, repoGithubId)
 
