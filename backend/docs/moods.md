@@ -1,6 +1,6 @@
 # Moods
 
-How SCat turns a GitHub event into what each user's cat does. For how events arrive, get stored and reach this logic, see [webhooks.md](webhooks.md).
+SCat turns a GitHub event into what each user's cat does. For how events arrive, get stored and reach this logic, see [webhooks.md](webhooks.md).
 
 ## One event, a result per follower
 
@@ -20,7 +20,7 @@ The two are worked out in different places:
 
 ## Event → mood
 
-| Event | What the viewer gets | Why |
+| Event | Client-side result | Reason |
 |---|---|---|
 | Someone else pushes | `watch` reaction | Reminds you to pull before committing |
 | Someone else opens a PR | `curious_generic` reaction | Something new to look at |

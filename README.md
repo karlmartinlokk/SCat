@@ -2,7 +2,7 @@
 
 A pixel-art cat that keeps an eye on your team's repos, so you don't have to.
 
-> **Status: still a kitten (work in progress)**. It can already hear GitHub knocking (webhooks are received and verified) and knows which mood each event means, and its memory (the database schema) is ready, but it doesn't remember anything yet. See [Roadmap](#roadmap)
+> **Status: still a kitten (work in progress)**. It can already hear GitHub knocking (webhooks are received and verified), knows which mood each event means for each teammate, and remembers what happened and who follows which repo. It just hasn't made it onto your screen yet. See [Roadmap](#roadmap)
 
 *Despite the name, please don't shoo the cat :p*
 
@@ -37,7 +37,7 @@ The cat first runs in a floating browser window (Document Picture-in-Picture, Ch
 
 ## Tech stack
 
-- **Backend:** TypeScript, Node.js, Express 5, Vitest, ESLint + Prettier
+- **Backend:** TypeScript, Node.js, Express 5, Vitest
 - **Frontend (in progress):** React + TypeScript, Vite
 - **Database:** PostgreSQL 18 (Docker Compose locally), SQL migrations with node-pg-migrate
 - **Desktop (planned for v2):** Tauri
@@ -47,7 +47,8 @@ The cat first runs in a floating browser window (Document Picture-in-Picture, Ch
 
 ```
 backend/                 Express API (TypeScript)
-  src/controllers/       route handlers (health, webhooks, auth)
+  src/controllers/       route handlers (health, webhooks, auth, user, SSE)
+  src/middleware/        login and GitHub token checks
   src/mood/              pure rules: event filter, event → mood, event → label
   src/services/          GitHub API calls
   src/utils/config.ts    env var loading and validation
@@ -128,6 +129,7 @@ v1
 - [x] PostgreSQL schema and migrations
 - [x] Storing users, sessions, events and followed repos
 - [x] Per-user moods (your review, not your own pushes)
+- [x] Following and unfollowing repos
 - [x] Live updates to the frontend over SSE
 - [ ] React dashboard and repo selection screen
 - [ ] Floating Picture-in-Picture mode (MVP target, January 2027)

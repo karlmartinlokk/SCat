@@ -99,7 +99,7 @@ Known limitation: if the event is stored but a later step fails (for example a f
 
 The pool in `src/utils/db.ts` sets `connectionTimeoutMillis` to 3 seconds. `pg` defaults to `0`, which waits for a connection forever: if the database stops answering, the handler would hang, the middleware would answer `202` at about 9 seconds, GitHub would record a success, and the event would be lost without any sign. With the timeout the handler fails fast and the delivery gets a `500` instead. `pool.on('error')` logs errors from idle connections, which would otherwise crash the server as an unhandled `error` event.
 
-## Middleware mounting
+## Webhook middleware mounting
 
 `createNodeMiddleware()` returns a middleware that handles everything for the path it's given (`/webhooks`) and passes all other requests on to the next middleware. That's why `app.ts` doesn't need a separate webhook router. The middleware reads the raw request body itself (see below), which is why it need to come before `express.json()`. If a body parser reads the request stream first, there's nothing left for the middleware to read.
 

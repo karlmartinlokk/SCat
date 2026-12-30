@@ -11,7 +11,7 @@ const getFollowers = async (repoGithubId: number): Promise<number[]> => {
     return userIds
 }
 
-const setState = async (mood: CatState, moodLabel: string | null, moodReceivedAt: Date, userGithubId: number, repoGithubId: number) => {
+const setState = async (mood: CatState, moodLabel: string | null, moodReceivedAt: Date | null, userGithubId: number, repoGithubId: number) => {
     const res = await pool.query(
         `UPDATE follows SET mood = $1, mood_label = $2, mood_received_at = $3
         WHERE user_github_id = $4
@@ -23,13 +23,15 @@ const setState = async (mood: CatState, moodLabel: string | null, moodReceivedAt
 }
 
 const getCurrentStates = async (userGithubId: number) => {
-    const res = await pool.query<{ repo_github_id: string, mood: CatState, mood_label: string | null, mood_received_at: Date | null }>(
-        `SELECT repo_github_id, mood, mood_label, mood_received_at FROM follows
-        WHERE user_github_id = $1`,
+    const res = await pool.query<{ repo_github_id: string, full_name: string, mood: CatState, mood_label: string | null, mood_received_at: Date | null }>(
+        `SELECT repo_github_id, full_name, mood, mood_label, mood_received_at FROM follows
+        JOIN repos ON repo_github_id = github_id
+        WHERE user_github_id = $1;`,
         [userGithubId]
     )
     const currentStates = res.rows.map(row => ({
         repoGithubId: Number(row.repo_github_id),
+        fullName: row.full_name,
         mood: row.mood,
         moodLabel: row.mood_label,
         moodReceivedAt: row.mood_received_at
@@ -37,4 +39,23 @@ const getCurrentStates = async (userGithubId: number) => {
     return currentStates
 }
 
-export { getFollowers, setState, getCurrentStates }
+const followRepo = async (userGithubId: number, repoGithubId: number) => {
+    await pool.query(
+        `INSERT INTO follows (user_github_id, repo_github_id)
+        VALUES ($1, $2)
+        ON CONFLICT (user_github_id, repo_github_id)
+        DO NOTHING;`,
+        [userGithubId, repoGithubId]
+    )
+}
+
+const unfollowRepo = async (userGithubId: number, repoGithubId: number) => {
+    await pool.query(
+        `DELETE FROM follows
+        WHERE user_github_id = $1
+        AND repo_github_id = $2`,
+        [userGithubId, repoGithubId]
+    )
+}
+
+export { getFollowers, setState, getCurrentStates, followRepo, unfollowRepo }

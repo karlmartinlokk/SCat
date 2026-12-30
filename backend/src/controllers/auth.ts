@@ -27,7 +27,7 @@ authRouter.get('/github/callback', async (req, res, next) => {
     if (error) return res.redirect('/?error=access_denied')
     if (!code || typeof code !== 'string') return res.redirect('/?error=missing_code')
     if (!state || state !== req.session.state) return res.redirect('/?error=state_mismatch')
-    
+
     delete req.session.state //state is single-use
 
     try {
@@ -50,7 +50,7 @@ authRouter.get('/github/callback', async (req, res, next) => {
                 avatarUrl,
                 htmlUrl
             }
-            
+
             //regenerate is async so we wait for completion before redirecting, hence why its inside the callback
             res.redirect('/')
         })
@@ -58,7 +58,6 @@ authRouter.get('/github/callback', async (req, res, next) => {
         console.error(err)
         res.redirect('/?error=login_failed')
     }
-
 })
 
 authRouter.post('/logout', (req, res, next) => {
@@ -73,7 +72,7 @@ authRouter.post('/logout', (req, res, next) => {
 
 authRouter.get('/user', (req, res) => {
     if (!req.session.user) return res.sendStatus(401)
-        
+
     return res.json(req.session.user)
 })
 

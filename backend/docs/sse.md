@@ -5,7 +5,7 @@ SCat uses [Server-Sent Events](https://developer.mozilla.org/en-US/docs/Web/API/
 ## Connecting
 
 API endpoint `GET /stream` is handled in `src/controllers/sse.ts`. It is mounted after the session middleware, because the session is the only way to know whose connection it is: webhooks come from GitHub and carry no user. The handler runs once per tab:
-1. **Session check.** Without `req.session.user`, it answers `401`.
+1. **Session check.** The `requireUser` middleware runs before the handler and answers `401` if nobody is logged in.
 2. **Current states.** `getCurrentStates(userGithubId)` in `src/services/db/follows.ts` reads the user's `follows` rows. This runs before the headers are sent, so a database error can still be answered with a proper error status instead of an empty `200` stream.
 3. **Headers.** `Content-Type: text/event-stream`, `Cache-Control: no-cache` and `Connection: keep-alive`, then `res.flushHeaders()`, so `EventSource` opens right away, even for a user who follows no repos.
 4. **Initial states.** One `state` message per followed repo, written only to this tab with `sendToClient`. A reconnecting tab gets the current states again this way, so nothing lasting is lost during a disconnect.
@@ -26,7 +26,7 @@ data: {"repoGithubId":1502435141,"state":"sick","label":"CI fail on CI at main i
 
 There are two events. The frontend registers one `EventSource` listener per name and `JSON.parse`s `event.data`.
 
-| Event | Payload | Sent when |
+| Event | Payload | Sent... |
 |---|---|---|
 | `state` | `repoGithubId`, `state` (`CatState`), `label` (string or `null`), `receivedAt` | On connect, once per followed repo. Live, when `recomputeState` reports a change. |
 | `reaction` | `repoGithubId`, `reaction` (`CatReaction` or `null`), `label` (string or `null`), `receivedAt` | When an event gives the viewer a reaction or a label. A `null` reaction with a label is a label-only message, such as for your own push. |
@@ -45,7 +45,7 @@ The neutral rule is applied in `recomputeState`, before the state is stored. The
 
 `src/services/sse.ts` keeps the open connections in memory, in a module-level `Map` from user GitHub ID to a `Set` of that user's connections (Express `Response` objects). One user can have several tabs open, and all of them get the same messages. The `Map` itself isn't exported; the rest of the code uses these functions:
 
-| Function | What it does |
+| Function | Job |
 |---|---|
 | `connectClient(userId, res)` | Adds a connection, creating the user's `Set` on their first tab. Returns the user's number of open tabs. |
 | `disconnectClient(userId, res)` | Removes a connection, and the user's entry once their last tab closes. Returns the remaining number. |
@@ -75,4 +75,4 @@ On Windows PowerShell, use `curl.exe`, because `curl` is an alias for `Invoke-We
 - **A restart drops every connection.** `EventSource` reconnects and gets the current states again. Reactions sent while a tab was disconnected are lost, which is accepted, since they are one-shot. Messages have no `id:`, so `Last-Event-ID` resuming isn't used.
 - **A small gap on connect.** A webhook that arrives between the states query and `connectClient` isn't delivered to the new tab. The next state change or reconnect fixes it.
 - **A state can lack its cause's label.** The label comes from the event that triggered the recompute. If a state changes because of an event without a label (for example `sick` → `curious_request` after a green run), the `state` message has `label: null`, even though an earlier review request caused it. The same applies to the time.
-- **Rows that never changed have no label or time.** A newly followed repo has `null` in `mood_label` and `mood_received_at` until its state first changes.
+- **New follows have no label or time.** A newly followed repo has `null` in `mood_label` and `mood_received_at` until its state next changes, even if it starts as `sick` or `curious_request` (see [follows.md](follows.md)).
