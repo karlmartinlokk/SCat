@@ -13,6 +13,7 @@ import requireUser from './middleware/requireUser.js'
 
 
 const app = express()
+app.set('trust proxy', 1)
 
 app.use(webhooksMiddleware)
 
@@ -28,8 +29,12 @@ app.use(session({
   secret: SESSION_SECRET,
   resave: false,
   saveUninitialized: false,
-  cookie: { httpOnly: true, sameSite: 'lax' },
-  //TODO: add secure true and maxAge for prod
+  cookie: {
+    httpOnly: true,
+    sameSite: 'lax',
+    secure: process.env.NODE_ENV === 'production',
+    maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days in ms
+  },
 }))
 
 app.use('/health', healthRouter)
