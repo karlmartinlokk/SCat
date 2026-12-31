@@ -11,5 +11,6 @@ WORKDIR /backend
 ENV NODE_ENV=production
 COPY --from=build /backend/dist ./dist
 COPY --from=build /backend/package.json /backend/package-lock.json ./
+COPY --from=build /backend/migrations ./migrations
 RUN npm ci --omit=dev
 CMD ["node", "dist/index.js"]
