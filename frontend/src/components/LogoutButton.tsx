@@ -13,7 +13,8 @@ const LogoutButton = ({ onLogout, onError }: LogoutButtonProps) => {
         }
     }
 
-    return <button onClick={handleLogout}>logout</button>
+    return <button type="button" className="text-btn max-md:ml-auto" onClick={handleLogout}>logout</button>
+    
 }
 
 export default LogoutButton
