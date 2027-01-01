@@ -1,0 +1,513 @@
+@import "tailwindcss";
+
+@font-face {
+  font-family: Jersey;
+  src: url("/fonts/jersey-15-400-latin.woff2") format("woff2");
+  font-display: swap;
+}
+
+@theme {
+  --breakpoint-*: initial;
+  --breakpoint-sm: 481px;
+  --breakpoint-md: 701px;
+  --breakpoint-lg: 981px;
+  --breakpoint-xl: 1201px;
+
+  --font-sans: Mali, system-ui, sans-serif; /* default */
+  --font-name: "Gochi Hand", system-ui, sans-serif; /* cat names, logo */
+  --font-git: Geist, system-ui, sans-serif; /* github data: repos, branches, prs, logins */
+  --font-login: Jersey, sans-serif; /* github login button */
+  --font-mono: "Geist Mono", monospace;
+
+  --text-sm: 15px;
+  --text-sm--line-height: 1.45;
+  --text-base: 17px;
+  --text-base--line-height: 1.45;
+  --text-lg: 19px;
+  --text-lg--line-height: 1.45;
+  --text-xl: 24px;
+  --text-xl--line-height: 1.25;
+  --text-2xl: 27px;
+  --text-2xl--line-height: 1.15;
+  --text-3xl: 36px;
+  --text-3xl--line-height: 1.15;
+
+  /* text and surfaces */
+  --color-page: #ebf3ee;
+  --color-wool: #e0ebe4; /* panels */
+  --color-quiet: #d9e7df; /* hover, calm band, footer */
+  --color-shade: #cbdbd2;
+  --color-line: #c9d9d0;
+  --color-field: #6b8479; /* input and menu borders */
+  --color-soft: #466058; /* secondary text */
+  --color-pine: #1b5545; /* headings */
+  --color-ink: #0e2c25; /* text, main buttons */
+  --color-ink-hover: #245045;
+  --color-ink-press: #071a16;
+
+  /* state colors. -ink: text on top, -soft: waiting in the queue */
+  --color-sick: #ee6352;
+  --color-sick-ink: #2b0703;
+  --color-sick-soft: color-mix(in srgb, var(--color-sick) 36%, var(--color-page));
+  --color-curious: #8fb8ff;
+  --color-curious-ink: #0f2a5a;
+  --color-curious-soft: color-mix(in srgb, var(--color-curious) 36%, var(--color-page));
+  --color-ok: #86d8a4;
+  --color-ok-ink: #0e3a20;
+  --color-info: #eeb877;
+
+  --shadow-menu: 0 0 0 1px var(--color-field), 0 14px 36px rgb(14 44 37 / 0.2);
+  --shadow-dialog: 0 24px 70px rgb(14 44 37 / 0.3);
+}
+
+/* tiny repeating textures */
+:root {
+  --yarn: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABgAAAACAgMAAAA/VPSWAAAACVBMVEXyplrjmlXJgUDta7Z2AAAAEUlEQVR42mNgTQgDIoZVYAAAHLUFc4xgmmsAAAAASUVORK5CYII=");
+  --rope: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAAYAgMAAACtlcRKAAAACVBMVEXyplrjmlXJgUDta7Z2AAAAE0lEQVR42mNQYFBgSADDBQxEsAGzMAgB66vYNgAAAABJRU5ErkJggg==");
+  --knit: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAYAAAAEAQMAAACXytwAAAAABlBMVEUAAAAAAAClZ7nPAAAAAnRSTlMA/1uRIrUAAAAQSURBVHjaY/jDcIahgsEAAAyAAnG1C2nVAAAAAElFTkSuQmCC");
+  --hem: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAYAAAAEAQMAAACXytwAAAAABlBMVEUAAAAAAAClZ7nPAAAAAnRSTlMA/1uRIrUAAAANSURBVHjaY/Bg+AOCAArcAz1H51LJAAAAAElFTkSuQmCC");
+  --wall: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABgAAAAYAQMAAADaua+7AAAABlBMVEUAAADc6OFgXt6RAAAAAnRSTlMA/1uRIrUAAAAjSURBVHjaY2BAAxwNDAy8QMwOZDMxEAM6gPgGEBcAsQK6JACE7gMPDTZzYwAAAABJRU5ErkJggg==");
+}
+
+@layer base {
+  html {
+    color-scheme: light;
+    overflow-y: scroll;
+    scrollbar-color: var(--color-field) transparent;
+  }
+
+  body {
+    background: var(--color-page);
+    color: var(--color-ink);
+    font-size: var(--text-base);
+    line-height: var(--text-base--line-height);
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+  }
+
+  h1,
+  h2,
+  h3 {
+    color: var(--color-pine);
+    font-weight: 600;
+    text-wrap: balance;
+  }
+
+  b,
+  strong {
+    font-weight: 650;
+  }
+
+  a {
+    text-decoration: underline 1px;
+    text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
+    text-underline-offset: 3px;
+  }
+
+  a:hover {
+    text-decoration: underline 2px;
+  }
+
+  button {
+    cursor: pointer;
+  }
+
+  ::selection {
+    background: var(--color-ink);
+    color: #fff;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-ink);
+    outline-offset: 3px;
+  }
+}
+
+@utility pixelated {
+  image-rendering: pixelated;
+}
+
+/* yarn under selected text. --yarn-up: raises it */
+@utility yarn-line {
+  background: var(--yarn) 0 calc(100% - var(--yarn-up, 5px)) / 48px 4px repeat-x;
+  image-rendering: pixelated;
+}
+
+/* pixel-notched corners */
+@utility notch {
+  clip-path: polygon(2px 0, calc(100% - 2px) 0, calc(100% - 2px) 2px, 100% 2px, 100% calc(100% - 2px), calc(100% - 2px) calc(100% - 2px), calc(100% - 2px) 100%, 2px 100%, 2px calc(100% - 2px), 0 calc(100% - 2px), 0 2px, 2px 2px);
+}
+
+/* kept in the components layer so tailwind utilities override them */
+
+@layer components {
+  /* page column */
+  .wrap {
+    width: min(1120px, 100% - 32px);
+    margin-inline: auto;
+
+    @variant md {
+      width: min(1120px, 100% - 64px);
+    }
+  }
+
+  .cat-name {
+    color: var(--color-ink);
+    font-family: var(--font-name);
+    font-size: 1.36em;
+    font-weight: 400;
+    letter-spacing: 0.035em;
+    line-height: 0.8;
+  }
+
+  /* cat name input while renaming */
+  .rename {
+    background: var(--yarn) 0 calc(100% - 8px) / 48px 4px repeat-x content-box;
+    image-rendering: pixelated;
+  }
+
+  .rename::placeholder {
+    font: 400 17px var(--font-sans);
+    letter-spacing: 0;
+  }
+
+  /* button styled as a link */
+  .text-btn {
+    min-height: 44px;
+    text-decoration: underline 1px;
+    text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
+    text-underline-offset: 3px;
+  }
+
+  .text-btn:hover {
+    text-decoration: underline 2px;
+  }
+
+  /* --fill: background, --edge: border, --strip: optional yarn at the bottom */
+  .btn,
+  .input {
+    background:
+      linear-gradient(var(--edge), var(--edge)) 2px 0 / calc(100% - 4px) 2px no-repeat,
+      linear-gradient(var(--edge), var(--edge)) 2px 100% / calc(100% - 4px) 2px no-repeat,
+      linear-gradient(var(--edge), var(--edge)) 0 2px / 2px calc(100% - 4px) no-repeat,
+      linear-gradient(var(--edge), var(--edge)) 100% 2px / 2px calc(100% - 4px) no-repeat,
+      var(--strip, none) 0 calc(100% - 2px) / 48px 4px repeat-x,
+      linear-gradient(var(--fill), var(--fill)) 2px 0 / calc(100% - 4px) 100% no-repeat,
+      linear-gradient(var(--fill), var(--fill)) 0 2px / 100% calc(100% - 4px) no-repeat;
+    image-rendering: pixelated;
+  }
+
+  .btn {
+    --fill: var(--color-ink);
+    --edge: var(--fill);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    min-height: 44px;
+    padding: 8px 20px;
+    color: #fff;
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+
+  .btn:hover {
+    --fill: var(--color-ink-hover);
+    text-decoration: none;
+  }
+
+  .btn:active {
+    --fill: var(--color-ink-press);
+  }
+
+  /* white with a yarn strip */
+  .btn-quiet {
+    --fill: #fff;
+    --edge: var(--color-soft);
+    --strip: var(--yarn);
+    padding-bottom: 12px;
+    color: var(--color-ink);
+  }
+
+  .btn-quiet:hover {
+    --fill: var(--color-quiet);
+    --edge: var(--color-ink);
+  }
+
+  .btn-quiet:active {
+    --fill: var(--color-line);
+  }
+
+  /* transparent, for colored bands */
+  .btn-ghost {
+    --fill: transparent;
+    --edge: rgb(14 44 37 / 0.7);
+    color: var(--color-ink);
+  }
+
+  .btn-ghost:hover {
+    --fill: rgb(14 44 37 / 0.14);
+    --edge: var(--color-ink);
+  }
+
+  .btn-ghost:active {
+    --fill: rgb(14 44 37 / 0.24);
+  }
+
+  .input {
+    --fill: #fff;
+    --edge: var(--color-field);
+    width: 100%;
+    min-height: 44px;
+    padding-inline: 12px;
+  }
+
+  .input::placeholder {
+    color: var(--color-soft);
+    opacity: 1;
+  }
+
+  .input:hover,
+  .input:focus-visible {
+    --edge: var(--color-ink);
+    outline: none;
+  }
+
+  /* "pop out" toggle, yarn when pressed */
+  .tag {
+    --tag: var(--color-quiet);
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding-inline: 14px;
+    background:
+      var(--tag-yarn, none) 0 calc(100% - 4px) / 48px 4px repeat-x,
+      linear-gradient(var(--tag), var(--tag)) 0 50% / 100% 28px no-repeat,
+      linear-gradient(var(--tag), var(--tag)) 4px 50% / calc(100% - 8px) 36px no-repeat;
+    image-rendering: pixelated;
+  }
+
+  .tag:hover {
+    --tag: var(--color-shade);
+  }
+
+  .tag[aria-pressed="true"] {
+    --tag-yarn: var(--yarn);
+    font-weight: 600;
+  }
+
+  /* tooltip, text from data-tip */
+  .tip::after {
+    content: attr(data-tip);
+    position: absolute;
+    bottom: calc(100% + 4px);
+    left: 50%;
+    z-index: 3;
+    padding: 4px 10px;
+    background: var(--color-ink);
+    color: #fff;
+    font-size: 15px;
+    line-height: 20px;
+    white-space: nowrap;
+    translate: -50% 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  .tip:hover::after,
+  .tip:focus-visible::after {
+    visibility: visible;
+  }
+
+  /* 76x54 px sprite. --s: scale, --x: sideways nudge
+     --ears: sprite rows above the ears, places the name tag (14 awake/curious, 22 asleep, 23 sick) */
+  .cat {
+    --s: 2;
+    --x: 0px;
+    --ears: 14;
+    position: relative;
+    align-self: end;
+    pointer-events: none;
+  }
+
+  .cat-img {
+    position: relative;
+    display: block;
+    width: calc(76px * var(--s));
+    max-width: none;
+    height: calc(54px * var(--s));
+    margin-left: var(--x);
+    image-rendering: pixelated;
+  }
+
+  .cat-tag {
+    position: absolute;
+    bottom: calc((54 - var(--ears)) * 1px * var(--s) + 3px);
+    left: calc(var(--x) + 38px * var(--s));
+    max-width: calc(64px * var(--s));
+    overflow: hidden;
+    font-family: var(--font-name);
+    font-size: calc(9px + 6px * var(--s));
+    line-height: 1.15;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    translate: -50% 0;
+  }
+
+  /* list cat, pokes out of its row. asleep: the z's fade out before the row above */
+  .cat-row {
+    margin: -24px -24px 0 -18px;
+  }
+
+  .cat-row-asleep {
+    mask: linear-gradient(transparent 22px, #000 44px);
+  }
+
+  /* knitted edge at the bottom (or top), darker than its background */
+  .knit::after,
+  .knit-top::before {
+    content: "";
+    display: block;
+    height: 12px;
+    background: color-mix(in srgb, var(--color-ink) 20%, transparent);
+    mask: var(--knit) 50% 0 / 18px 12px repeat-x;
+    image-rendering: pixelated;
+  }
+
+  /* wool panel with a knitted edge below */
+  .mat {
+    position: relative;
+    margin-bottom: 12px;
+    background:
+      linear-gradient(var(--color-wool), var(--color-wool)) 4px 0 / calc(100% - 8px) 4px no-repeat,
+      linear-gradient(var(--color-wool), var(--color-wool)) 0 4px / 100% calc(100% - 4px) no-repeat;
+  }
+
+  .mat::after {
+    content: "";
+    position: absolute;
+    inset: 100% 0 auto;
+    height: 12px;
+    background: var(--color-line);
+    mask: var(--knit) 0 0 / 18px 12px round;
+    image-rendering: pixelated;
+  }
+
+  /* stacked bands, joined by two yarn strands that show in the gaps */
+  .queue {
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+
+  .queue::before {
+    content: "";
+    position: absolute;
+    top: 160px;
+    bottom: 60px;
+    left: 50%;
+    z-index: -1;
+    width: calc(100% - 64px);
+    background:
+      var(--rope) 0 0 / 4px 48px repeat-y,
+      var(--rope) 100% 0 / 4px 48px repeat-y;
+    image-rendering: pixelated;
+    translate: -50% 0;
+
+    @variant md {
+      width: calc(min(1152px, 100% - 32px) - 72px);
+    }
+  }
+
+  .queued {
+    width: calc(100% - 16px);
+    margin-inline: auto;
+    clip-path: polygon(0 4px, 4px 4px, 4px 0, calc(100% - 4px) 0, calc(100% - 4px) 4px, 100% 4px, 100% 100%, 0 100%);
+
+    @variant md {
+      width: min(1152px, 100% - 32px);
+    }
+  }
+
+  /* pop-out scene: knitted wall, floor in the state color (--floor) */
+  .room {
+    position: relative;
+    background: var(--wall) 50% 0 / 72px 72px var(--color-page);
+    image-rendering: pixelated;
+    overflow: clip;
+  }
+
+  .room::before {
+    content: "";
+    position: absolute;
+    inset: auto 0 0;
+    height: 72px;
+    background: var(--floor, var(--color-quiet));
+    mask:
+      var(--hem) 50% 0 / 18px 12px repeat-x,
+      linear-gradient(#000 0 0) 0 11px / 100% 61px no-repeat;
+  }
+
+  /* repo name in the pop-out. --tint: state color */
+  .repo-tab {
+    position: relative;
+    z-index: 0;
+    display: inline-flex;
+    flex: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: 0 10px 8px;
+    color: var(--color-soft);
+    font: 500 16px/1 var(--font-git);
+    white-space: nowrap;
+  }
+
+  .repo-tab:hover,
+  .repo-tab[aria-current] {
+    color: var(--color-ink);
+  }
+
+  .repo-tab[aria-current] {
+    font-weight: 600;
+  }
+
+  .repo-tab:focus-visible {
+    outline-offset: -3px;
+  }
+
+  .repo-tab::before {
+    content: "";
+    position: absolute;
+    inset: 3px 0 11px;
+    z-index: -1;
+    border-radius: 6px;
+    background: var(--tint, transparent);
+    opacity: 0.45;
+  }
+
+  /* hidden bold copy reserves the width, so selecting a tab doesn't shift the row */
+  .repo-tab::after {
+    content: attr(data-name);
+    height: 0;
+    overflow: hidden;
+    font-weight: 600;
+    visibility: hidden;
+  }
+}
+
+/* high contrast mode drops backgrounds, so add borders */
+@media (forced-colors: active) {
+  .btn,
+  .input,
+  .tag,
+  .repo-tab,
+  .room,
+  .knit {
+    border: 1px solid;
+  }
+}
