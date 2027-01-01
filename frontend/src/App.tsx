@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { type User } from './types'
 import Dashboard from './pages/Dashboard'
 import { getUser } from './services/auth'
+import Login from './pages/Login'
 
 const App = () => {
   const [user, setUser] = useState<User | null | undefined>(undefined)
@@ -32,9 +33,8 @@ const App = () => {
     <>
       { error && <p>{error}</p>}
       { user === undefined && null } {/* TODO: add loading animation */}
-      { user === null && <a href="/auth/github">Login with GitHub</a> }
-
-      { user && <Dashboard user={user} onLogout={() => {setUser(null); setError(null)}} onError={(message) => setError(message)}/> }
+      { user === null && <Login/> }
+      { user && <Dashboard onLogout={() => {setUser(null); setError(null)}} onError={(message) => setError(message)}/> }
     </>
   )
 }

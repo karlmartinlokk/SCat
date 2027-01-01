@@ -5,4 +5,6 @@ interface User {
     htmlUrl: string
 }
 
-export { type User }
+type HeaderProps = { onLogout: () => void, onError: (message: string) => void}
+
+export { type User, type HeaderProps }
